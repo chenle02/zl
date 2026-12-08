@@ -1,0 +1,16 @@
+name: Idea or feature request
+description: Suggest a command or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The task, in your own words. How do you do it today?
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: What the command could look like
+      description: For example `zl topic resolve CHANNEL TOPIC`. Optional.
