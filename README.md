@@ -14,7 +14,7 @@ One Python file, standard library only (Python 3.11+).
 ## Install
 
 ```bash
-uv tool install git+ssh://git@github.com/chenle02/zl     # or: pipx install git+ssh://...
+uv tool install git+https://github.com/chenle02/zl      # or: pipx install git+https://github.com/chenle02/zl
 zl completion zsh > ~/.zfunc/_zl                           # optional zsh completion
 ```
 
