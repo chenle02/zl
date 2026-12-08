@@ -1,0 +1,5 @@
+$ zl message send zl test -t x
+exit: 2
+--- stdout
+--- stderr
+zl: give --body or --body-file

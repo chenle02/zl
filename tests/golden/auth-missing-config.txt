@@ -1,0 +1,5 @@
+$ zl auth status
+exit: 4
+--- stdout
+--- stderr
+zl: not logged in: no config at <TMP>/none (see zl help auth)

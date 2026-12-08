@@ -1,0 +1,6 @@
+$ zl topic list zl test
+exit: 0
+--- stdout
+draft v1	102
+status	101
+--- stderr

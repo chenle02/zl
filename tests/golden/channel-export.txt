@@ -1,0 +1,28 @@
+$ zl channel export zl test
+exit: 0
+--- stdout
+# zl test: Zulip discussion
+
+Exported 2026-12-08T10:00:00+00:00 from <SITE> by zl 0.1.0: 3 messages in 3 topics, oldest first. Times are UTC.
+File links point to the server and need a login.
+
+## status
+
+**Le Chen** · 2026-12-08 08:00 · #101
+
+Week of Dec 8:
+proved L:moment-bound
+
+## draft v1
+
+**Ana** · 2026-12-08 09:00 · #102
+
+p. 3, l. 71: typo
+
+## status  (resolved)
+
+**Le Chen** · 2026-12-08 10:00 · #103 · :check: 1
+
+DECISION: keep the uniform bound.
+[notes.pdf](<SITE>/user_uploads/2/ab/notes.pdf)
+--- stderr

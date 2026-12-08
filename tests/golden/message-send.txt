@@ -1,0 +1,9 @@
+$ zl send zl test -t draft v1 -b Comment on $$\int u$$ -a <TMP>/notes.pdf --json id,channel,topic
+exit: 0
+--- stdout
+{
+  "id": 201,
+  "channel": "zl test",
+  "topic": "draft v1"
+}
+--- stderr

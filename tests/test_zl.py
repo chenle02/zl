@@ -1,0 +1,423 @@
+"""Golden-output tests for zl against a fake Zulip server.
+
+Each case pins exit code, stdout and stderr in tests/golden/<name>.txt.
+Regenerate deliberately with ZL_UPDATE_GOLDEN=1 and read the diff before committing.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+ZL = ROOT / "bin" / "zl"
+GOLDEN = ROOT / "tests" / "golden"
+NOW = "2026-12-08T10:00:00+00:00"
+
+SUBS = [
+    {"stream_id": 11, "name": "Heat paper", "description": "Private channel of heat-paper.",
+     "invite_only": True, "folder_id": 1},
+    {"stream_id": 2, "name": "general", "description": "Everyone", "invite_only": False, "folder_id": None},
+    {"stream_id": 20, "name": "zl test", "description": "Sandbox", "invite_only": True, "folder_id": None},
+]
+USERS = [
+    {"user_id": 8, "full_name": "Le Chen", "email": "user8@x", "delivery_email": "le@example.org",
+     "role": 100, "is_bot": False, "is_active": True},
+    {"user_id": 13, "full_name": "Group bot (AI)", "email": "lab-bot@x", "role": 400,
+     "is_bot": True, "is_active": True},
+]
+MESSAGES = [
+    {"id": 101, "sender_full_name": "Le Chen", "sender_email": "user8@x", "display_recipient": "zl test",
+     "subject": "status", "timestamp": 1796716800, "content": "Week of Dec 8:\nproved L:moment-bound"},
+    {"id": 102, "sender_full_name": "Ana", "sender_email": "user11@x", "display_recipient": "zl test",
+     "subject": "draft v1", "timestamp": 1796720400, "content": "p. 3, l. 71: typo"},
+    {"id": 103, "sender_full_name": "Le Chen", "sender_email": "user8@x", "display_recipient": "zl test",
+     "subject": "\u2714 status", "timestamp": 1796724000,
+     "content": "DECISION: keep the uniform bound.\n[notes.pdf](/user_uploads/2/ab/notes.pdf)",
+     "reactions": [{"emoji_name": "check", "user_id": 8}]},
+]
+FILES = {"2/ab/notes.pdf": b"%PDF-1.4 fixture notes"}
+
+
+class Fake(BaseHTTPRequestHandler):
+    posts: list = []
+    uploads: list = []
+
+    def log_message(self, *a):  # quiet
+        pass
+
+    def reply(self, obj, code=200):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def authed(self):
+        import base64
+        h = self.headers.get("Authorization", "")
+        ok = h == "Basic " + base64.b64encode(b"lab-bot@x:good").decode()
+        if not ok:
+            self.reply({"result": "error", "msg": "Invalid API key"}, 401)
+        return ok
+
+    def do_GET(self):
+        if self.path.startswith("/user_uploads/temporary/"):  # short-lived URL: no auth header
+            data = FILES[self.path[len("/user_uploads/temporary/"):]]
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if not self.authed():
+            return
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        p = u.path.removeprefix("/api/v1/")
+        if p == "users/me":
+            return self.reply({"result": "success", "user_id": 13, "email": "lab-bot@x",
+                               "full_name": "Group bot (AI)", "role": 400, "is_bot": True})
+        if p == "users/me/subscriptions":
+            return self.reply({"result": "success", "subscriptions": SUBS})
+        if p == "channel_folders":
+            return self.reply({"result": "success", "channel_folders": [{"id": 1, "name": "Papers"}]})
+        if m := re.fullmatch(r"streams/(\d+)/members", p):
+            return self.reply({"result": "success", "subscribers": [8, 11, 13]})
+        if m := re.fullmatch(r"users/me/(\d+)/topics", p):
+            return self.reply({"result": "success", "topics": [{"name": "draft v1", "max_id": 102},
+                                                               {"name": "status", "max_id": 101}]})
+        if p == "messages":
+            narrow = json.loads(q["narrow"])
+            msgs = [m for m in MESSAGES if m["display_recipient"] == narrow[0]["operand"]]
+            if len(narrow) > 1:
+                msgs = [m for m in msgs if m["subject"] == narrow[1]["operand"]]
+            if q["anchor"] == "newest":
+                return self.reply({"result": "success", "messages": msgs[-int(q["num_before"]):]})
+            # forward paging; pages of 2 here so the client's loop is exercised
+            start = 0 if q["anchor"] == "oldest" else int(q["anchor"])
+            after = [m for m in msgs if m["id"] > start or (q["anchor"] == "oldest")]
+            page = after[:2]
+            return self.reply({"result": "success", "messages": page, "found_newest": len(after) <= 2})
+        if p.startswith("user_uploads/"):
+            return self.reply({"result": "success", "url": "/user_uploads/temporary/" + p[len("user_uploads/"):]})
+        if p == "users":
+            return self.reply({"result": "success", "members": USERS})
+        if p == "_posts":
+            return self.reply({"result": "success", "posts": Fake.posts, "uploads": Fake.uploads})
+        self.reply({"result": "error", "msg": f"no route {p}"}, 404)
+
+    def do_POST(self):
+        if not self.authed():
+            return
+        p = urlparse(self.path).path.removeprefix("/api/v1/")
+        n = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(n)
+        if p == "user_uploads":
+            name = re.search(rb'filename="([^"]+)"', raw).group(1).decode()
+            Fake.uploads.append(name)
+            return self.reply({"result": "success", "url": f"/user_uploads/2/ab/{name}", "filename": name})
+        if p == "messages":
+            form = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
+            Fake.posts.append(form)
+            return self.reply({"result": "success", "id": 200 + len(Fake.posts)})
+        self.reply({"result": "error", "msg": f"no route {p}"}, 404)
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("zl")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    site = f"http://127.0.0.1:{srv.server_address[1]}"
+    (tmp / "zuliprc").write_text(f"[api]\nemail=lab-bot@x\nkey=good\nsite={site}\n")
+    (tmp / "badrc").write_text(f"[api]\nemail=lab-bot@x\nkey=bad\nsite={site}\n")
+    repo = tmp / "paper"
+    make_paper_repo(repo)
+    (tmp / "papers.toml").write_text(
+        f'[paper.demo]\ntitle = "Demo paper"\nrepo = "{repo}"\nmain = "demo.tex"\n'
+        f'channel = "zl test"\nref = "master"\n'
+        f'[paper.nested]\nrepo = "{repo}"\nmain = "notes/nested.tex"\nchannel = "zl test"\nref = "master"\n'
+        f'[paper.rootrun]\nrepo = "{repo}"\nmain = "notes/rootrun.tex"\nrundir = "."\nchannel = "zl test"\n'
+        f'ref = "master"\n'
+        f'[paper.dupbib]\nrepo = "{repo}"\nmain = "dup/dup.tex"\nchannel = "zl test"\nref = "master"\n')
+    (tmp / "state").mkdir()
+    (tmp / "state" / "old.json").write_text("[]\n")
+    env = dict(os.environ, ZL_CONFIG=str(tmp / "zuliprc"), ZL_PAPERS=str(tmp / "papers.toml"),
+               ZL_STATE=str(tmp / "state"), ZL_WORK=str(tmp / "work"), ZL_NOW=NOW, TZ="UTC")
+    env.pop("ZL_FORCE_TTY", None)
+    yield {"tmp": tmp, "env": env, "site": site}
+    srv.shutdown()
+
+
+def make_paper_repo(repo: Path) -> None:
+    repo.mkdir()
+    genv = dict(os.environ, GIT_AUTHOR_NAME="T", GIT_AUTHOR_EMAIL="t@x", GIT_COMMITTER_NAME="T",
+                GIT_COMMITTER_EMAIL="t@x", GIT_AUTHOR_DATE="2026-12-01T00:00:00Z",
+                GIT_COMMITTER_DATE="2026-12-01T00:00:00Z")
+    run = lambda *a: subprocess.run(["git", "-C", str(repo), *a], env=genv, check=True, capture_output=True)
+    run("init", "-q", "-b", "master")
+    (repo / "sec.tex").write_text("\\section{Main}\\label{S:main}\nWe prove Lemma~\\ref{L:a}.\n")
+    (repo / "demo.tex").write_text(
+        "\\documentclass{article}\n\\newcommand{\\gone}[1]{#1}\n\\usepackage{amsmath}\n\\begin{document}\n"
+        "\\input{sec}\n\\begin{equation}\\label{L:a} u = \\gone{1} \\end{equation}\nOld sentence.\n\\end{document}\n")
+    (repo / "notes.md").write_text("not part of the build\n")
+    (repo / "notes").mkdir()
+    (repo / "notes" / "part.tex").write_text("A part read relative to the notes folder.\n")
+    (repo / "notes" / "nested.tex").write_text(
+        "\\documentclass{article}\n\\begin{document}\n\\input{part}\n\\end{document}\n")
+    (repo / "dup").mkdir()
+    entry = "@article{a:26:x, author={A}, title={X}, journal={J}, year={2026}}\n"
+    (repo / "dup" / "refs.bib").write_text(entry + entry)  # a repeated entry: BibTeX complains
+    (repo / "dup" / "dup.tex").write_text(
+        "\\documentclass{article}\n\\begin{document}\nSee \\cite{a:26:x}.\n"
+        "\\bibliographystyle{plain}\n\\bibliography{refs}\n\\end{document}\n")
+    (repo / "notes" / "rootrun.tex").write_text(
+        "\\documentclass{article}\n\\begin{document}\n\\input{notes/part}\n\\end{document}\n")
+    run("add", ".")
+    run("commit", "-q", "-m", "v1")
+    (repo / "demo.tex").write_text(
+        "\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\n"
+        "\\input{sec}\n\\begin{equation}\\label{L:a} u = 2 \\end{equation}\nNew sentence.\n\\end{document}\n")
+    run("commit", "-q", "-am", "v2")
+
+
+def norm(text: str, world) -> str:
+    text = text.replace(str(world["tmp"]), "<TMP>").replace(world["site"], "<SITE>")
+    text = re.sub(r"\(\d[\d,]* bytes\)", "(<bytes>)", text)
+    text = re.sub(r'"(size|sha256)": ("?)[0-9a-f]+\2', r'"\1": "<x>"', text)
+    return text
+
+
+def check(name: str, world, *argv: str, env_extra: dict | None = None, stdin: str = "") -> str:
+    env = dict(world["env"], **(env_extra or {}))
+    r = subprocess.run([str(ZL), *argv], env=env, capture_output=True, text=True, input=stdin, timeout=300)
+    got = f"$ zl {' '.join(argv)}\nexit: {r.returncode}\n--- stdout\n{r.stdout}--- stderr\n{r.stderr}"
+    got = norm(got, world)
+    path = GOLDEN / f"{name}.txt"
+    if os.environ.get("ZL_UPDATE_GOLDEN") == "1" or not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(got)
+    assert got == path.read_text(), f"golden mismatch: {name}"
+    return r.stdout
+
+
+CASES = [
+    ("overview", []),
+    ("overview-help", ["--help"]),
+    ("version", ["--version"]),
+    ("noun-paper", ["paper"]),
+    ("unknown-noun", ["pr"]),
+    ("unknown-verb", ["channel", "delete"]),
+    ("help-exit-codes", ["help", "exit-codes"]),
+    ("help-json", ["help", "json"]),
+    ("help-unknown", ["help", "nope"]),
+    ("verb-help", ["message", "send", "--help"]),
+    ("auth-status", ["auth", "status"]),
+    ("auth-status-json", ["auth", "status", "--json", "name,role,bot"]),
+    ("channel-list", ["channel", "list"]),
+    ("channel-list-json", ["channel", "list", "--json", "name,private"]),
+    ("channel-list-jq", ["channel", "list", "--json", "name,private", "--jq", ".[] | select(.private) | .name"]),
+    ("channel-list-json-fields", ["channel", "list", "--json"]),
+    ("channel-list-bad-field", ["channel", "list", "--json", "nope"]),
+    ("channel-list-jq-alone", ["channel", "list", "--jq", "."]),
+    ("channel-view", ["channel", "view", "zl test"]),
+    ("channel-view-missing", ["channel", "view", "nope"]),
+    ("topic-list", ["topic", "list", "zl test"]),
+    ("message-list", ["message", "list", "zl test"]),
+    ("message-list-topic-json", ["message", "list", "zl test", "-t", "draft v1", "--json", "id,sender,content"]),
+    ("message-send-nobody", ["message", "send", "zl test", "-t", "x"]),
+    ("message-send-missing-topic", ["message", "send", "zl test", "-b", "hi"]),
+    ("user-list", ["user", "list"]),
+    ("paper-list-empty", ["paper", "list", "--json", "alias,lastVersion"]),
+    ("paper-unknown", ["paper", "history", "nope"]),
+]
+
+
+@pytest.mark.parametrize("name,argv", CASES, ids=[c[0] for c in CASES])
+def test_golden(world, name, argv):
+    check(name, world, *argv)
+
+
+def test_terminal_format(world):
+    check("channel-list-tty", world, "channel", "list", env_extra={"ZL_FORCE_TTY": "1"})
+
+
+def test_missing_config(world):
+    check("auth-missing-config", world, "auth", "status", env_extra={"ZL_CONFIG": str(world["tmp"] / "none")})
+
+
+def test_bad_key_exits_4(world):
+    check("auth-bad-key", world, "auth", "status", env_extra={"ZL_CONFIG": str(world["tmp"] / "badrc")})
+
+
+def test_send_with_attachment(world):
+    f = world["tmp"] / "notes.pdf"
+    f.write_bytes(b"%PDF-1.4 fake")
+    check("message-send", world, "send", "zl test", "-t", "draft v1", "-b", "Comment on $$\\int u$$", "-a", str(f),
+          "--json", "id,channel,topic")
+    posts = posts_of(world)
+    assert posts["posts"][-1]["content"].endswith("[notes.pdf](/user_uploads/2/ab/notes.pdf)")
+    assert posts["posts"][-1]["topic"] == "draft v1"
+
+
+def test_file_upload(world):
+    f = world["tmp"] / "a.txt"
+    f.write_text("hello\n")
+    check("file-upload", world, "file", "upload", str(f), "--json", "name,url,size")
+
+
+def posts_of(world) -> dict:
+    import base64
+    import urllib.request
+    req = urllib.request.Request(world["site"] + "/api/v1/_posts")
+    req.add_header("Authorization", "Basic " + base64.b64encode(b"lab-bot@x:good").decode())
+    return json.loads(urllib.request.urlopen(req).read())
+
+
+needs_tex = pytest.mark.skipif(not (shutil.which("latexmk") and shutil.which("latexdiff")),
+                               reason="needs latexmk and latexdiff")
+
+
+@needs_tex
+def test_circulate_flow(world):
+    # Not on a terminal and no --yes: refuses, posts nothing.
+    before = len(posts_of(world)["posts"])
+    check("circulate-refuses-without-yes", world, "paper", "circulate", "demo", "--no-fetch", "--ref", "master~1")
+    assert len(posts_of(world)["posts"]) == before
+    # v1: first circulation, no diff
+    check("circulate-v1", world, "circulate", "demo", "--no-fetch", "--ref", "master~1", "-y",
+          "--note", "First draft for discussion.")
+    post = posts_of(world)["posts"][-1]
+    assert post["to"] == "zl test" and post["topic"] == "draft v1 (2026-12-08)"
+    assert "[demo-v1.pdf]" in post["content"] and "[demo-v1-source.zip]" in post["content"]
+    # v2: diffs against v1 automatically; the old-only macro \gone must not break the diff
+    check("circulate-v2", world, "circulate", "demo", "--no-fetch", "-y", "--json", "version,since,posted,topic")
+    post = posts_of(world)["posts"][-1]
+    assert "[demo-v2-diff-v1.pdf]" in post["content"]
+    assert "Changes since v1" in post["content"]
+    check("paper-history", world, "paper", "history", "demo")
+    # a trial post to another channel is not recorded and does not bump the version
+    check("circulate-trial-other-channel", world, "circulate", "demo", "--no-fetch", "-y", "--no-diff",
+          "-c", "general", "--json", "version,channel,posted")
+    assert posts_of(world)["posts"][-1]["to"] == "general"
+    check("paper-history-after-trial", world, "paper", "history", "demo", "--json", "version")
+    # the source zip holds exactly what the build read from git
+    import zipfile
+    z = next((world["tmp"] / "work").glob("demo-v2-*/out/demo-v2-source.zip"))
+    assert sorted(n for n in zipfile.ZipFile(z).namelist() if not n.endswith("/")) == ["demo.tex", "sec.tex"]
+
+
+def test_completion_matches_committed_file(world):
+    r = subprocess.run([str(ZL), "completion", "zsh"], capture_output=True, text=True, check=True)
+    committed = ROOT / "completions" / "_zl"
+    if os.environ.get("ZL_UPDATE_GOLDEN") == "1":
+        committed.parent.mkdir(exist_ok=True)
+        committed.write_text(r.stdout)
+    assert r.stdout == committed.read_text(), "completions/_zl is stale: run zl completion zsh > completions/_zl"
+    if shutil.which("zsh"):
+        z = subprocess.run(["zsh", "-n", str(committed)], capture_output=True, text=True)
+        assert z.returncode == 0, z.stderr
+
+
+def test_every_command_has_help():
+    import importlib.machinery
+    import importlib.util
+    loader = importlib.machinery.SourceFileLoader("zl", str(ZL))
+    spec = importlib.util.spec_from_loader("zl", loader)
+    mod = importlib.util.module_from_spec(spec)
+    import sys
+    sys.modules["zl"] = mod  # dataclasses look the module up while the class is built
+    loader.exec_module(mod)
+    for c in mod.COMMANDS:
+        r = subprocess.run([str(ZL), c.noun, c.verb, "--help"], capture_output=True, text=True)
+        assert r.returncode == 0 and r.stdout.startswith("usage:"), (c.noun, c.verb)
+    names = [(c.noun, c.verb) for c in mod.COMMANDS]
+    assert len(names) == len(set(names))
+
+
+@needs_tex
+def test_manuscript_in_subfolder(world):
+    """main = notes/nested.tex compiles in notes/, as its author does; the zip keeps repo paths."""
+    check("circulate-subfolder-dry-run", world, "circulate", "nested", "--no-fetch", "--dry-run",
+          "--json", "version,posted")
+    import zipfile
+    z = next((world["tmp"] / "work").glob("nested-v1-*/out/nested-v1-source.zip"))
+    names = [n for n in zipfile.ZipFile(z).namelist() if not n.endswith("/")]
+    assert sorted(names) == ["notes/nested.tex", "notes/part.tex"]
+
+
+@needs_tex
+def test_rundir_repo_root(world):
+    """rundir = "." compiles notes/rootrun.tex from the repo root, as \\input{notes/part} needs."""
+    check("circulate-rundir-dry-run", world, "circulate", "rootrun", "--no-fetch", "--dry-run", "--json", "posted")
+    import zipfile
+    z = next((world["tmp"] / "work").glob("rootrun-v1-*/out/rootrun-v1-source.zip"))
+    names = [n for n in zipfile.ZipFile(z).namelist() if not n.endswith("/")]
+    assert sorted(names) == ["notes/part.tex", "notes/rootrun.tex"]
+
+
+@needs_tex
+def test_bibtex_error_is_a_note_not_a_failure(world):
+    """A repeated .bib entry makes BibTeX fail; the build goes on (as latexmk -f) and says so."""
+    out = check("circulate-bibtex-error", world, "circulate", "dupbib", "--no-fetch", "--dry-run",
+                "--json", "posted")
+    assert "BibTeX reported 1 error" in (GOLDEN / "circulate-bibtex-error.txt").read_text()
+    assert "undefined reference" not in (GOLDEN / "circulate-bibtex-error.txt").read_text()
+
+
+@needs_tex
+def test_circulated_pdf_shows_labels_and_line_numbers(world):
+    """Readers cite `vN, L:label, p. N l. M`: the label names are printed in the margin."""
+    w = next((world["tmp"] / "work").glob("demo-v2-*/out/demo-v2.pdf"))
+    text = subprocess.run(["pdftotext", str(w), "-"], capture_output=True, text=True).stdout
+    assert "L:a" in text and "S:main" in text
+
+
+@needs_tex
+def test_snapshot_posts_into_topic_and_records_nothing(world):
+    hist = (world["tmp"] / "state" / "demo.json").read_text()
+    check("snapshot-dry-run", world, "paper", "snapshot", "demo", "--no-fetch", "-t", "L:a: is u = 2?",
+          "--dry-run", "--json", "sha,topic,posted")
+    check("snapshot-post", world, "snapshot", "demo", "--no-fetch", "-t", "L:a: is u = 2?", "-y",
+          "-n", "Look at the new equation.", "--json", "topic,posted")
+    post = posts_of(world)["posts"][-1]
+    assert post["topic"] == "L:a: is u = 2?" and post["to"] == "zl test"
+    assert "not a circulated version" in post["content"]
+    assert "[demo-snapshot-" in post["content"] and "source.zip" not in post["content"]
+    assert (world["tmp"] / "state" / "demo.json").read_text() == hist  # no version recorded
+
+
+def test_snapshot_needs_a_topic(world):
+    check("snapshot-no-topic", world, "paper", "snapshot", "demo")
+
+
+def test_channel_export_markdown(world):
+    """Topics in order, resolved marked, reactions shown, links absolute; pages are followed."""
+    out = check("channel-export", world, "channel", "export", "zl test")
+    assert out.index("## status") < out.index("## draft v1") < out.index("## status  (resolved)")
+    assert "DECISION: keep the uniform bound." in out and ":check: 1" in out
+    assert "<SITE>/user_uploads/2/ab/notes.pdf" in (GOLDEN / "channel-export.txt").read_text()
+
+
+def test_channel_export_with_files(world):
+    out = world["tmp"] / "exp" / "discussion.md"
+    out.parent.mkdir()
+    check("channel-export-files", world, "channel", "export", "zl test", "-o", str(out),
+          "--files", str(out.parent / "files"))
+    text = out.read_text()
+    assert "](files/notes.pdf)" in text
+    assert (out.parent / "files" / "notes.pdf").read_bytes() == b"%PDF-1.4 fixture notes"
+
+
+def test_channel_export_json(world):
+    check("channel-export-json", world, "channel", "export", "zl test", "-t", "\u2714 status",
+          "--json", "id,topic,reactions")

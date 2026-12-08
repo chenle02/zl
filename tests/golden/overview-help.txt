@@ -1,0 +1,29 @@
+$ zl --help
+exit: 0
+--- stdout
+usage: zl <noun> <verb> [flags]
+
+Commands:
+  auth      Show the account zl uses
+  channel   List and view channels
+  topic     List topics in a channel
+  message   Read and post messages
+  user      List users
+  file      Upload files
+  paper     Circulate paper drafts for discussion
+
+Shortcuts:
+  circulate zl paper circulate
+  snapshot  zl paper snapshot
+  send      zl message send
+
+Other:
+  completion  zl completion zsh
+  help        zl help <topic>: exit-codes, json, auth, environment
+
+Flags:
+  -h, --help     help for any command
+  --version      print the version
+
+Every list and view takes --json FIELDS and --jq EXPR (zl help json).
+--- stderr

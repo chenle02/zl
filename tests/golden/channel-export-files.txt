@@ -1,0 +1,5 @@
+$ zl channel export zl test -o <TMP>/exp/discussion.md --files <TMP>/exp/files
+exit: 0
+--- stdout
+--- stderr
+wrote <TMP>/exp/discussion.md: 3 messages, 3 topics, 1 file(s) in <TMP>/exp/files

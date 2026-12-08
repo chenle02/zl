@@ -1,0 +1,15 @@
+$ zl paper circulate demo --no-fetch --ref master~1
+exit: 2
+--- stdout
+--- stderr
+building demo.tex at f95baea899ad with margin labels ...
+channel: #zl test
+topic:   draft v1 (2026-12-08)
+file:    demo-v1.pdf  (<bytes>)
+file:    demo-v1-source.zip  (<bytes>)
+message:
+  | **Demo paper: draft v1**  
+  | git `f95baea899ad` (master~1), built 2026-12-08
+  | 
+  | Line numbers and label names are in the right margin: cite as `v1, L:label, p. N l. M`.
+zl: refusing to post without --yes when not on a terminal

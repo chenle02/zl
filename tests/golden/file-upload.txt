@@ -1,0 +1,11 @@
+$ zl file upload <TMP>/a.txt --json name,url,size
+exit: 0
+--- stdout
+[
+  {
+    "name": "a.txt",
+    "url": "<SITE>/user_uploads/2/ab/a.txt",
+    "size": "<x>"
+  }
+]
+--- stderr

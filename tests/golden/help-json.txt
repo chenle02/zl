@@ -1,0 +1,17 @@
+$ zl help json
+exit: 0
+--- stdout
+  auth status: site,email,name,userId,role,bot,config
+  channel list: id,name,description,private,folder
+  channel view: id,name,description,private,folder,subscribers
+  channel export: id,time,sender,topic,content,reactions
+  topic list: name,lastMessageId
+  message list: id,time,sender,senderEmail,channel,topic,content
+  message send: id,channel,topic,url,attachments
+  user list: id,name,email,role,bot,active
+  file upload: name,url,size,sha256
+  paper list: alias,title,channel,repo,main,ref,lastVersion,lastCirculated
+  paper history: version,sha,ref,time,channel,topic,messageId,url
+  paper circulate: alias,version,sha,ref,channel,topic,since,files,workdir,posted,messageId,url
+  paper snapshot: alias,sha,ref,channel,topic,files,workdir,posted,messageId,url
+--- stderr

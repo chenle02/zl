@@ -1,0 +1,20 @@
+$ zl circulate demo --no-fetch -y --no-diff -c general --json version,channel,posted
+exit: 0
+--- stdout
+{
+  "version": 3,
+  "channel": "general",
+  "posted": true
+}
+--- stderr
+building demo.tex at 6a03056683a9 with margin labels ...
+channel: #general
+topic:   draft v3 (2026-12-08)
+file:    demo-v3.pdf  (<bytes>)
+file:    demo-v3-source.zip  (<bytes>)
+message:
+  | **Demo paper: draft v3**  
+  | git `6a03056683a9` (master), built 2026-12-08
+  | 
+  | Line numbers and label names are in the right margin: cite as `v3, L:label, p. N l. M`.
+posted to #general, not the paper's channel: not recorded as a version

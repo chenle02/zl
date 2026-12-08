@@ -1,0 +1,6 @@
+$ zl paper history demo
+exit: 0
+--- stdout
+1	2026-12-08T10:00:00+00:00	f95baea899adff5c44b7b9f98f0e6c1436d8eada	draft v1 (2026-12-08)
+2	2026-12-08T10:00:00+00:00	6a03056683a97af49d4cbf17ffc7f2dd17df5335	draft v2 (2026-12-08)
+--- stderr

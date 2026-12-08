@@ -1,0 +1,10 @@
+$ zl auth status
+exit: 0
+--- stdout
+site:	<SITE>
+name:	Group bot (AI)
+email:	lab-bot@x
+role:	member
+bot:	yes
+config:	<TMP>/zuliprc
+--- stderr

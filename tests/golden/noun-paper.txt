@@ -1,0 +1,13 @@
+$ zl paper
+exit: 0
+--- stdout
+usage: zl paper <verb> [flags]
+
+Circulate paper drafts for discussion.
+
+Verbs:
+  list      List the papers zl can circulate
+  history   List a paper's circulated versions
+  circulate Build a draft (PDF with line numbers, source zip, latexdiff) and post it in a new topic
+  snapshot  Post a frozen PDF of the current text into a discussion topic (not a version)
+--- stderr

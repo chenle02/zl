@@ -1,0 +1,7 @@
+$ zl message list zl test
+exit: 0
+--- stdout
+101	2026-12-08T08:00:00+00:00	Le Chen	status	Week of Dec 8: proved L:moment-bound
+102	2026-12-08T09:00:00+00:00	Ana	draft v1	p. 3, l. 71: typo
+103	2026-12-08T10:00:00+00:00	Le Chen	✔ status	DECISION: keep the uniform bound. [notes.pdf](/user_uploads/2/ab/notes.pdf)
+--- stderr

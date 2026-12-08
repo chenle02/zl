@@ -1,0 +1,5 @@
+$ zl auth status
+exit: 4
+--- stdout
+--- stderr
+zl: server: Invalid API key (HTTP 401)

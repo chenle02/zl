@@ -1,0 +1,5 @@
+$ zl help nope
+exit: 2
+--- stdout
+--- stderr
+unknown help topic 'nope'; topics: exit-codes, json, auth, environment

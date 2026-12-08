@@ -1,0 +1,23 @@
+$ zl message send --help
+exit: 0
+--- stdout
+usage: zl message send [-h] -t TOPIC [-b BODY] [-F BODY_FILE] [-a FILE]
+                       [--json [FIELDS]] [-q EXPR]
+                       channel
+
+Post a message, with attachments, to a channel topic
+
+positional arguments:
+  channel               channel name or id
+
+options:
+  -h, --help            show this help message and exit
+  -t, --topic TOPIC     topic to post in
+  -b, --body BODY       message text (Zulip Markdown, $$math$$)
+  -F, --body-file BODY_FILE
+                        read the text from a file, - for stdin
+  -a, --attach FILE     attach a file (repeatable)
+  --json [FIELDS]       print JSON with these comma-separated fields; alone,
+                        list them
+  -q, --jq EXPR         filter the JSON with jq (needs --json)
+--- stderr

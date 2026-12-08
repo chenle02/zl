@@ -1,0 +1,9 @@
+$ zl auth status --json name,role,bot
+exit: 0
+--- stdout
+{
+  "name": "Group bot (AI)",
+  "role": "member",
+  "bot": true
+}
+--- stderr

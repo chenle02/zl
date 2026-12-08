@@ -1,0 +1,6 @@
+$ zl channel list --json name,private --jq .[] | select(.private) | .name
+exit: 0
+--- stdout
+zl test
+Heat paper
+--- stderr

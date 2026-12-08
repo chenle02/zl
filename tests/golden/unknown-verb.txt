@@ -1,0 +1,14 @@
+$ zl channel delete
+exit: 2
+--- stdout
+--- stderr
+unknown verb 'delete' for channel
+
+usage: zl channel <verb> [flags]
+
+List and view channels.
+
+Verbs:
+  list      List the channels you are subscribed to
+  view      Show one channel
+  export    Write a channel's whole discussion as Markdown, topic by topic (--json for raw rows)

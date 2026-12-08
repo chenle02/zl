@@ -1,0 +1,18 @@
+$ zl channel list --json name,private
+exit: 0
+--- stdout
+[
+  {
+    "name": "general",
+    "private": false
+  },
+  {
+    "name": "zl test",
+    "private": true
+  },
+  {
+    "name": "Heat paper",
+    "private": true
+  }
+]
+--- stderr

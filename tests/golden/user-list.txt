@@ -1,0 +1,6 @@
+$ zl user list
+exit: 0
+--- stdout
+8	Le Chen	le@example.org	owner
+13	Group bot (AI)	lab-bot@x	member
+--- stderr

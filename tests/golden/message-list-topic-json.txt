@@ -1,0 +1,11 @@
+$ zl message list zl test -t draft v1 --json id,sender,content
+exit: 0
+--- stdout
+[
+  {
+    "id": 102,
+    "sender": "Ana",
+    "content": "p. 3, l. 71: typo"
+  }
+]
+--- stderr

@@ -1,0 +1,22 @@
+$ zl paper list --json alias,lastVersion
+exit: 0
+--- stdout
+[
+  {
+    "alias": "demo",
+    "lastVersion": null
+  },
+  {
+    "alias": "nested",
+    "lastVersion": null
+  },
+  {
+    "alias": "rootrun",
+    "lastVersion": null
+  },
+  {
+    "alias": "dupbib",
+    "lastVersion": null
+  }
+]
+--- stderr

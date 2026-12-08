@@ -1,0 +1,9 @@
+$ zl help exit-codes
+exit: 0
+--- stdout
+  0  success
+  1  error (network, server, git)
+  2  usage error, or cancelled at a confirmation
+  4  not authenticated: missing config or the server refused the key
+  5  paper circulate: the LaTeX build failed
+--- stderr

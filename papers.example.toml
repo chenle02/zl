@@ -1,0 +1,15 @@
+# Copy to ~/.config/zl/papers.toml (or point $ZL_PAPERS at it). Only needed for
+# `zl paper ...` (circulate, snapshot, history); reading and posting need none of this.
+# repo: your working clone; zl only fetches and archives it, never edits, checks out or tags it
+# main: the manuscript, relative to the repo root; channel: the paper's Zulip channel
+# ref: what to circulate (default origin/master)
+
+[paper.my-paper]
+title = "A short title for posts"
+repo = "~/papers/my-paper"
+main = "main.tex"
+channel = "My paper"
+ref = "origin/main"
+# rundir (optional): where LaTeX runs, relative to the repo root (default: the manuscript's folder)
+# paths (optional): only these files and folders are taken from git, which keeps the build fast
+# paths = ["main.tex", "refs.bib", "figures"]

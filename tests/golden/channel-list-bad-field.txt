@@ -1,0 +1,5 @@
+$ zl channel list --json nope
+exit: 2
+--- stdout
+--- stderr
+unknown JSON field(s): nope; available: id, name, description, private, folder

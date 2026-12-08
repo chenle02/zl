@@ -1,0 +1,9 @@
+$ zl paper snapshot demo
+exit: 2
+--- stdout
+--- stderr
+usage: zl paper snapshot [-h] -t TOPIC [-r REF] [-n NOTE] [-c CHANNEL]
+                         [--no-lineno] [--no-labels] [--no-fetch] [--dry-run]
+                         [-y] [--json [FIELDS]] [-q EXPR]
+                         alias
+zl paper snapshot: error: the following arguments are required: -t/--topic

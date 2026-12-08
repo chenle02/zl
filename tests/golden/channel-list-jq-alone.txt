@@ -1,0 +1,5 @@
+$ zl channel list --jq .
+exit: 2
+--- stdout
+--- stderr
+--jq needs --json

@@ -1,0 +1,19 @@
+$ zl circulate dupbib --no-fetch --dry-run --json posted
+exit: 0
+--- stdout
+{
+  "posted": false
+}
+--- stderr
+building dup/dup.tex at 6a03056683a9 with margin labels ...
+channel: #zl test
+topic:   draft v1 (2026-12-08)
+file:    dupbib-v1.pdf  (<bytes>)
+file:    dupbib-v1-source.zip  (<bytes>)
+message:
+  | **dupbib: draft v1**  
+  | git `6a03056683a9` (master), built 2026-12-08
+  | 
+  | Line numbers and label names are in the right margin: cite as `v1, L:label, p. N l. M`.
+  | _BibTeX reported 1 error(s) (see the .blg); the build went on, as the author's does_
+dry run: nothing posted; files are in <TMP>/work/dupbib-v1-6a030566/out

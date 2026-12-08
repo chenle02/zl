@@ -1,0 +1,7 @@
+$ zl channel list
+exit: 0
+--- stdout
+general		no
+zl test		yes
+Heat paper	Papers	yes
+--- stderr

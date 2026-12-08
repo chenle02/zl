@@ -1,0 +1,23 @@
+$ zl circulate demo --no-fetch -y --json version,since,posted,topic
+exit: 0
+--- stdout
+{
+  "version": 2,
+  "since": "f95baea899adff5c44b7b9f98f0e6c1436d8eada",
+  "posted": true,
+  "topic": "draft v2 (2026-12-08)"
+}
+--- stderr
+building demo.tex at 6a03056683a9 with margin labels ...
+building the diff against v1 (f95baea899ad) ...
+channel: #zl test
+topic:   draft v2 (2026-12-08)
+file:    demo-v2.pdf  (<bytes>)
+file:    demo-v2-source.zip  (<bytes>)
+file:    demo-v2-diff-v1.pdf  (<bytes>)
+message:
+  | **Demo paper: draft v2**  
+  | git `6a03056683a9` (master), built 2026-12-08
+  | Changes since v1 (`f95baea899ad`): 1 commit(s).
+  | 
+  | Line numbers and label names are in the right margin: cite as `v2, L:label, p. N l. M`.

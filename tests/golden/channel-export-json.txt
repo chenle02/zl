@@ -1,0 +1,11 @@
+$ zl channel export zl test -t ✔ status --json id,topic,reactions
+exit: 0
+--- stdout
+[
+  {
+    "id": 103,
+    "topic": "✔ status",
+    "reactions": ":check: 1"
+  }
+]
+--- stderr

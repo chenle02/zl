@@ -1,0 +1,8 @@
+$ zl message send zl test -b hi
+exit: 2
+--- stdout
+--- stderr
+usage: zl message send [-h] -t TOPIC [-b BODY] [-F BODY_FILE] [-a FILE]
+                       [--json [FIELDS]] [-q EXPR]
+                       channel
+zl message send: error: the following arguments are required: -t/--topic

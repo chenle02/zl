@@ -1,0 +1,19 @@
+$ zl paper snapshot demo --no-fetch -t L:a: is u = 2? --dry-run --json sha,topic,posted
+exit: 0
+--- stdout
+{
+  "sha": "6a03056683a97af49d4cbf17ffc7f2dd17df5335",
+  "topic": "L:a: is u = 2?",
+  "posted": false
+}
+--- stderr
+building demo.tex at 6a03056683a9 with margin labels ...
+channel: #zl test
+topic:   L:a: is u = 2?
+file:    demo-snapshot-6a030566.pdf  (<bytes>)
+message:
+  | **Demo paper: snapshot `6a030566`**  
+  | git `6a03056683a9` (master), built 2026-12-08. A frozen copy of the current text for this discussion, not a circulated version.
+  | 
+  | Line numbers and label names are in the right margin: cite as `snapshot 6a030566, L:label, p. N l. M`.
+dry run: nothing posted; the PDF is <TMP>/work/demo-snapshot-6a030566/out/demo-snapshot-6a030566.pdf

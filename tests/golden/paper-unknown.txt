@@ -1,0 +1,5 @@
+$ zl paper history nope
+exit: 2
+--- stdout
+--- stderr
+zl: unknown paper 'nope'; known: demo, nested, rootrun, dupbib

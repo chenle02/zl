@@ -1,0 +1,10 @@
+$ zl channel view zl test
+exit: 0
+--- stdout
+name:	zl test
+id:	20
+folder:	
+private:	yes
+subscribers:	3
+description:	Sandbox
+--- stderr

@@ -1,0 +1,5 @@
+$ zl channel view nope
+exit: 1
+--- stdout
+--- stderr
+zl: no channel 'nope' among your subscriptions (zl channel list)
