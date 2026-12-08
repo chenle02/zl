@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to zl are listed here. Versions follow [Semantic Versioning](https://semver.org/);
+until 1.0, a minor version may change commands or output.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-08
+
+First public release.
+
+### Added
+
+- `zl auth status`: show who zl is logged in as, from `~/.config/zl/zuliprc`.
+- `zl channel list`, `view` and `export`: list channels, view one, and export a channel's whole
+  discussion as Markdown, topic by topic, with `--files` to download and link its attachments.
+- `zl topic list`: a channel's topics, newest first.
+- `zl message list` and `send` (shortcut `zl send`): read a channel or topic; post, with
+  attachments, after a preview and confirmation (or `-y`).
+- `zl user list` and `zl file upload`.
+- `zl paper list`, `history`, `circulate` and `snapshot` (shortcuts `zl circulate`,
+  `zl snapshot`): build a paper from a git commit with line numbers and `\label` names in the
+  margin, a source zip and a latexdiff, and post them as a new topic `draft vN`; or post a
+  frozen PDF into an ongoing topic. Builds read from `git archive` and never touch the clone.
+- `--json FIELDS` and `--jq EXPR` on every list and view; tab-separated output when piped;
+  documented exit codes (`zl help exit-codes`).
+- Zsh completion (`zl completion zsh`).
+- Tests against a fake Zulip server with golden files; `scripts/check.sh`.
+
+[Unreleased]: https://github.com/chenle02/zl/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/chenle02/zl/releases/tag/v0.1.0
