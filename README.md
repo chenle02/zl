@@ -1,86 +1,149 @@
-# zl
+<p align="center">
+  <img src="assets/zl.svg" width="112" height="112" alt="zl icon: a chat bubble holding a terminal prompt">
+</p>
 
-A command-line client for [Zulip](https://zulip.com), in the style of GitHub's `gh`, for
-research groups that discuss papers on Zulip and keep the LaTeX in git.
+<h1 align="center">zl</h1>
 
-- Read and write Zulip from the terminal: channels, topics, messages, files.
-- `--json` / `--jq` on every list, tab-separated output when piped, documented exit codes.
-- Circulate a paper: build the PDF from a git commit with line numbers and `\label` names in the
-  margin, a source zip and a latexdiff against the last version, and post them as `draft vN`.
-- Export a channel's whole discussion to Markdown, with its attached files.
+<p align="center">
+  <strong>Zulip from the command line, in the style of <code>gh</code>,<br>
+  for research groups that discuss LaTeX papers kept in git.</strong>
+</p>
 
-One Python file, standard library only (Python 3.11+).
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4338ca"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-0e7490">
+  <img alt="Dependencies: none" src="https://img.shields.io/badge/dependencies-none-0e7490">
+  <a href="CONTRIBUTING.md"><img alt="Pull requests welcome" src="https://img.shields.io/badge/PRs-welcome-4338ca"></a>
+</p>
+
+```console
+$ zl message list "Heat paper" -t "draft v3"
+$ zl send "Heat paper" -t "draft v3" -b 'v3, L:moment-bound, p. 12 l. 340: uniform in t?'
+$ zl circulate heat-paper -n "Closed the gap in L:moment-bound."
+```
+
+**What it does.** Read and post Zulip messages, topics and files from the terminal, with
+`--json`/`--jq` for scripting. For papers, `zl circulate` builds a PDF from a git commit with
+line numbers and `\label` names in the margin, plus a source zip and a latexdiff, and posts them
+as a topic `draft vN`, so everyone discusses the same version and can cite an exact spot.
+
+**Who it is for.** People comfortable with a terminal and git. Zulip's web, desktop and mobile
+apps already do everything a discussion needs; zl is an extra, never a requirement.
+
+## Contents
+
+[Install](#install) · [Set up](#set-up) · [Everyday use](#everyday-use) ·
+[Circulating a paper](#circulating-a-paper) · [Commands](#commands) ·
+[Scripting](#scripting) · [Files and environment](#files-and-environment) ·
+[Contributing](#contributing)
 
 ## Install
 
 ```bash
 uv tool install git+https://github.com/chenle02/zl      # or: pipx install git+https://github.com/chenle02/zl
-zl completion zsh > ~/.zfunc/_zl                           # optional zsh completion
+zl --version
 ```
 
-Optional: `jq` for `--jq`; `latexmk`, `latexdiff` and `git` for the `paper` commands.
+One Python file, standard library only, Python 3.11 or newer. Optional: `jq` for `--jq`;
+`git`, `latexmk` and `latexdiff` for the `paper` commands.
 
-## Set up (once)
+Zsh completion: `zl completion zsh > ~/.zfunc/_zl` (with `~/.zfunc` in your `fpath`).
 
-1. In Zulip: **Personal settings > Account & privacy > API key > Download zuliprc**.
+## Set up
+
+1. In Zulip: **Personal settings › Account & privacy › API key › Download zuliprc**.
 2. Save it as `~/.config/zl/zuliprc` and run `chmod 600 ~/.config/zl/zuliprc`.
 3. Check: `zl auth status`.
 
-zl acts as you: it sees what you see in Zulip and posts under your name.
+zl acts as you: it sees exactly what you see in Zulip and posts under your name.
 
 ## Everyday use
 
 ```bash
-zl channel list                                 # your channels
-zl topic list "My paper"                        # its topics, newest first
-zl message list "My paper" -t "draft v3"        # read a topic
-zl send "My paper" -t "draft v3" -b 'p. 12, l. 340, L:moment-bound: should this be uniform in t?'
-zl send "My paper" -t "figures" -a fig2.pdf     # attach a file
-zl channel export "My paper" -o discussion.md --files files   # keep a copy of everything
-zl help                                         # all commands; zl help json, zl help exit-codes
+zl channel list                                   # your channels
+zl topic list "Heat paper"                        # its topics, newest first
+zl message list "Heat paper" -t "draft v3"        # read a topic
+zl send "Heat paper" -t "draft v3" -b "Typo on p. 3, l. 71."
+zl send "Heat paper" -t "figures" -a fig2.pdf     # attach a file
+zl channel export "Heat paper" -o discussion.md --files files
 ```
 
-## Citing a circulated draft
+`zl channel export` writes the whole discussion as Markdown, topic by topic, with sender, time,
+reactions and resolved topics; `--files` downloads the attachments and links them, so the copy
+still works without the server. Good to keep in a paper's repo at submission.
 
-Circulated PDFs carry line numbers and label names in the right margin, so a comment can point
-to the exact place: **`v3, L:moment-bound, p. 12 l. 340`**. The `draft v3` topic holds the
-PDF, the sources and the diff from v2, so everything said there refers to that version.
+## Circulating a paper
 
-## Circulating a paper (for whoever keeps the repo)
-
-Describe the paper in `~/.config/zl/papers.toml` (see `papers.example.toml`), then:
+For whoever keeps the paper's repo. Describe the paper once in `~/.config/zl/papers.toml`
+(see [`papers.example.toml`](papers.example.toml)), then:
 
 ```bash
 zl paper list
-zl circulate my-paper --dry-run                 # build and preview only
-zl circulate my-paper -n "Closed the gap in L:moment-bound."
-zl snapshot my-paper -t "L:moment-bound: uniform in t?"   # frozen PDF of today's text in a topic
-zl paper history my-paper
+zl circulate heat-paper --dry-run                 # build and preview, post nothing
+zl circulate heat-paper -n "Closed the gap in L:moment-bound."
+zl snapshot heat-paper -t "L:moment-bound: uniform in t?"
+zl paper history heat-paper
 ```
 
-`zl circulate` fetches the repo and takes the ref with `git archive` into a build folder (your
-clone is never edited), compiles with margin line numbers and labels, zips exactly the tracked
-files the build read, builds a latexdiff against the last circulated version, previews, asks,
-then posts a new topic `draft vN (DATE)` and records the version in
-`~/.local/share/zl/circulations/`.
+`zl circulate`:
+
+1. fetches the repo and takes the ref with `git archive` into a build folder; your clone is
+   never edited, checked out or tagged;
+2. compiles with line numbers and label names in the right margin (page breaks unchanged), so a
+   comment can say **`v3, L:moment-bound, p. 12 l. 340`**;
+3. zips exactly the tracked files the build read, plus the `.bbl`;
+4. builds a latexdiff against the last circulated version (or `--since REF`);
+5. previews, asks (or `-y`), and posts a new topic `draft vN (DATE)` with the three files;
+6. records the version, commit and file hashes in `~/.local/share/zl/circulations/`.
+
+`zl snapshot` posts a frozen PDF of today's text into an ongoing discussion without making a
+new version.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `zl auth status` | Show who zl is logged in as |
+| `zl channel list` · `view` | Your channels; one channel |
+| `zl channel export` | A channel's whole discussion as Markdown (with `--files`) |
+| `zl topic list` | A channel's topics, newest first |
+| `zl message list` · `send` | Read a channel or topic; post, with attachments |
+| `zl user list` | The organization's users |
+| `zl file upload` | Upload files and print their links |
+| `zl paper list` · `history` | Papers zl can circulate; a paper's versions |
+| `zl paper circulate` · `snapshot` | Post a new draft version; post a frozen PDF into a topic |
+
+Shortcuts: `zl send`, `zl circulate`, `zl snapshot`. Every command has `--help`;
+`zl help` lists topics (`exit-codes`, `json`, `auth`, `environment`).
+
+## Scripting
+
+Like `gh`: tab-separated output when piped, `--json FIELDS` and `--jq EXPR` on every list and
+view, and documented exit codes (`0` ok, `1` error, `2` usage or cancelled, `4` not logged in,
+`5` LaTeX build failed).
+
+```bash
+zl message list "Heat paper" --json id,sender,content --jq '.[] | select(.sender == "Ana")'
+```
 
 ## Files and environment
 
-| Variable | Default | |
+| Variable | Default | Holds |
 |---|---|---|
-| `ZL_CONFIG` | `~/.config/zl/zuliprc` | credentials (`[api] email, key, site`) |
-| `ZL_PAPERS` | `~/.config/zl/papers.toml` | papers for `zl paper` |
+| `ZL_CONFIG` | `~/.config/zl/zuliprc` | credentials: `[api] email, key, site` |
+| `ZL_PAPERS` | `~/.config/zl/papers.toml` | the papers for `zl paper` |
 | `ZL_STATE` | `~/.local/share/zl/circulations` | circulation history |
 | `ZL_WORK` | `~/.cache/zl/circulate` | build folders |
 
-## Development
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Tests run against a fake Zulip server, so you need no server or account to work on zl:
 
 ```bash
-uv run --with pytest pytest -q tests                      # golden tests against a fake Zulip server
-ZL_UPDATE_GOLDEN=1 uv run --with pytest pytest -q tests   # after a deliberate change; read the diff
-bin/zl completion zsh > completions/_zl                   # a test fails when this is stale
+scripts/check.sh
 ```
 
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 Le Chen

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="zl-title zl-desc">
+  <title id="zl-title">zl</title>
+  <desc id="zl-desc">A chat bubble holding a terminal prompt: Zulip from the command line.</desc>
+  <defs>
+    <linearGradient id="zl-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4338ca"/>
+      <stop offset="1" stop-color="#0e7490"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#zl-bg)" d="M30 10H98A22 22 0 0 1 120 32V74A22 22 0 0 1 98 96H54L28 118L32 96H30A22 22 0 0 1 8 74V32A22 22 0 0 1 30 10Z"/>
+  <path fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M33 37L53 53L33 69"/>
+  <rect x="62" y="62" width="32" height="10" rx="5" fill="#a5f3fc"/>
+</svg>

@@ -1,0 +1,16 @@
+# zl
+
+> A command-line client for Zulip in the style of GitHub's gh, for research groups that discuss
+> LaTeX papers kept in git. One Python file, standard library only, MIT licensed.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/chenle02/zl/main/README.md): install, setup, commands, scripting, environment
+- [CONTRIBUTING](https://raw.githubusercontent.com/chenle02/zl/main/CONTRIBUTING.md): tests, golden files, house style
+- [AGENTS](https://raw.githubusercontent.com/chenle02/zl/main/AGENTS.md): rules for coding agents
+
+## Source
+
+- [zl.py](https://raw.githubusercontent.com/chenle02/zl/main/zl.py): the program; the COMMANDS table drives dispatch, help and completion
+- [tests/test_zl.py](https://raw.githubusercontent.com/chenle02/zl/main/tests/test_zl.py): fake Zulip server and golden tests
+- [papers.example.toml](https://raw.githubusercontent.com/chenle02/zl/main/papers.example.toml): paper table for `zl paper`
