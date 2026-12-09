@@ -38,7 +38,7 @@ _zl() {
       fi
       case $words[3] in
         list) _arguments -s '--json[JSON output]:fields:_values -s , field id name description private folder' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
-        view) _arguments -s '--json[JSON output]:fields:_values -s , field id name description private folder subscribers' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
+        view) _arguments -s '--json[JSON output]:fields:_values -s , field id name description private folder subscribers historyPublic canPost' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
         export) _arguments -s '(-t --topic)'{-t,--topic}'[only this topic]:value:' '(-o --output)'{-o,--output}'[write to this file instead of stdout]:value:_files' '--files[download attached files into DIR and link them relatively]:value:_files' '--json[JSON output]:fields:_values -s , field id time sender topic content reactions' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
       esac ;;
     topic)

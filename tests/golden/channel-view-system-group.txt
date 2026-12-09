@@ -1,0 +1,12 @@
+$ zl channel view Heat paper
+exit: 0
+--- stdout
+name:	Heat paper
+id:	11
+folder:	Papers
+private:	yes
+subscribers:	3
+historyPublic:	yes
+canPost:	everyone
+description:	Private channel of heat-paper.
+--- stderr
