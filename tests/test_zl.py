@@ -52,6 +52,17 @@ MESSAGES = [
      "content": "DECISION: keep the uniform bound.\n[notes.pdf](/user_uploads/2/ab/notes.pdf)",
      "reactions": [{"emoji_name": "check", "user_id": 8}]},
 ]
+# Invitations as Zulip 13.3 lists them. A reusable invitation carries its link; the
+# single-use one is given a link too, so no output mode can pass one through unnoticed.
+INVITE_SECRET = "SECRETINVITEKEY"
+INVITES = [
+    {"id": 2, "email": "ana@example.org", "invited": 1796716800, "expiry_date": 1797321600,
+     "invited_as": 600, "invited_by_user_id": 8, "is_multiuse": False,
+     "notify_referrer_on_join": True, "link_url": f"https://zulip.example/join/{INVITE_SECRET}a/"},
+    {"id": 3, "invited": 1796720400, "expiry_date": None, "invited_as": 400,
+     "invited_by_user_id": 8, "is_multiuse": True, "stream_ids": [20],
+     "link_url": f"https://zulip.example/join/{INVITE_SECRET}b/"},
+]
 FILES = {"2/ab/notes.pdf": b"%PDF-1.4 fixture notes"}
 
 
@@ -133,6 +144,8 @@ class Fake(BaseHTTPRequestHandler):
             return self.reply({"result": "success", "user_groups": USER_GROUPS})
         if p == "users":
             return self.reply({"result": "success", "members": USERS})
+        if p == "invites":
+            return self.reply({"result": "success", "invites": INVITES})
         if p == "_posts":
             return self.reply({"result": "success", "posts": Fake.posts, "uploads": Fake.uploads})
         self.reply({"result": "error", "msg": f"no route {p}"}, 404)
@@ -265,6 +278,8 @@ CASES = [
     ("message-send-nobody", ["message", "send", "zl test", "-t", "x"]),
     ("message-send-missing-topic", ["message", "send", "zl test", "-b", "hi"]),
     ("user-list", ["user", "list"]),
+    ("invite-list", ["invite", "list"]),
+    ("invite-list-json", ["invite", "list", "--json", "id,email,role,expires,reusable"]),
     ("paper-list-empty", ["paper", "list", "--json", "alias,lastVersion"]),
     ("paper-unknown", ["paper", "history", "nope"]),
 ]
@@ -528,3 +543,26 @@ def test_latexmk_args_reach_latexmk(world, hooked):
 
 def test_latexmk_args_must_be_a_list(world, hooked):
     check("paper-list-bad-latexmk-args", world, "paper", "list", env_extra={"ZL_PAPERS": hooked["bad"]})
+
+
+def test_invite_list_never_prints_a_link(world):
+    """An invitation link is a credential: no output mode may show it, even --json with every
+    field. The field list comes from zl itself (bare --json), so a new field is covered too."""
+    r = subprocess.run([str(ZL), "invite", "list", "--json"], env=world["env"],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 2
+    fields = [line.strip() for line in r.stderr.splitlines()[1:] if line.strip()]
+    assert "email" in fields and "expires" in fields
+    runs = [[], ["--json", ",".join(fields)], ["--json", ",".join(fields), "--jq", "."],
+            ["--json", "link_url,key,url"], ["--json"]]
+    for extra in runs:
+        for tty in ("0", "1"):
+            env = dict(world["env"], ZL_FORCE_TTY=tty)
+            r = subprocess.run([str(ZL), "invite", "list", *extra], env=env,
+                               capture_output=True, text=True, timeout=60)
+            out = r.stdout + r.stderr
+            assert INVITE_SECRET not in out and "/join/" not in out, (extra, tty)
+    every = json.loads(subprocess.run([str(ZL), "invite", "list", "--json", ",".join(fields)],
+                                      env=world["env"], capture_output=True, text=True).stdout)
+    assert [i["email"] for i in every] == ["ana@example.org", None]
+    assert all(set(i) == set(fields) for i in every)

@@ -9,6 +9,7 @@ _zl() {
     'topic:List topics in a channel'
     'message:Read and post messages'
     'user:List users'
+    'invite:List pending invitations'
     'file:Upload files'
     'paper:Circulate paper drafts for discussion'
     'circulate:zl paper circulate'
@@ -65,6 +66,14 @@ _zl() {
       fi
       case $words[3] in
         list) _arguments -s '--json[JSON output]:fields:_values -s , field id name email role bot active' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
+      esac ;;
+    invite)
+      if (( CURRENT == 3 )); then
+        local -a verbs; verbs=('list:List pending invitations (email, role, expiry; never the links)')
+        _describe 'verb' verbs; return
+      fi
+      case $words[3] in
+        list) _arguments -s '--json[JSON output]:fields:_values -s , field id email role invitedAt expires invitedBy reusable' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
       esac ;;
     file)
       if (( CURRENT == 3 )); then

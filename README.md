@@ -114,6 +114,7 @@ new version.
 | `zl topic list` | A channel's topics, newest first |
 | `zl message list` · `send` | Read a channel or topic; post, with attachments |
 | `zl user list` | The organization's users |
+| `zl invite list` | Pending invitations: email, role, expiry (never the links) |
 | `zl file upload` | Upload files and print their links |
 | `zl paper list` · `history` | Papers zl can circulate; a paper's versions |
 | `zl paper circulate` · `snapshot` | Post a new draft version; post a frozen PDF into a topic |

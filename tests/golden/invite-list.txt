@@ -1,0 +1,6 @@
+$ zl invite list
+exit: 0
+--- stdout
+2	ana@example.org	guest	2026-12-15T08:00:00+00:00	Le Chen	no
+3		member	never	Le Chen	yes
+--- stderr

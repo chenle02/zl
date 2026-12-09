@@ -501,6 +501,24 @@ def cmd_user_list(args):
     emit(sorted(rows, key=lambda r: r["id"]), args, ["id", "name", "email", "role"])
 
 
+def cmd_invite_list(args):
+    """Pending invitations. An invitation link is a credential: each row is built from the
+    fields below only, so a link the server returns (reusable invitations carry `link_url`)
+    can reach no output mode."""
+    c = Client()
+    invites = c.get("invites")["invites"]
+    users = {u["user_id"]: u["full_name"] for u in c.get("users")["members"]} if invites else {}
+    rows = [{"id": i["id"],
+             "email": i.get("email"),
+             "role": ROLE_NAMES.get(i.get("invited_as"), i.get("invited_as")),
+             "invitedAt": iso(i["invited"]) if i.get("invited") else None,
+             "expires": iso(i["expiry_date"]) if i.get("expiry_date") else "never",
+             "invitedBy": users.get(i.get("invited_by_user_id"), i.get("invited_by_user_id")),
+             "reusable": bool(i.get("is_multiuse"))}
+            for i in invites]
+    emit(sorted(rows, key=lambda r: r["id"]), args, ["id", "email", "role", "expires", "invitedBy", "reusable"])
+
+
 def cmd_file_upload(args):
     c = Client()
     rows = []
@@ -1030,6 +1048,9 @@ COMMANDS = [
         fields=["id", "channel", "topic", "url", "attachments", "rendered", "problems"]),
     Cmd("user", "list", cmd_user_list, "List the organization's users",
         fields=["id", "name", "email", "role", "bot", "active"]),
+    Cmd("invite", "list", cmd_invite_list,
+        "List pending invitations (email, role, expiry; never the links)",
+        fields=["id", "email", "role", "invitedAt", "expires", "invitedBy", "reusable"]),
     Cmd("file", "upload", cmd_file_upload, "Upload files and print their links",
         [(("files",), {"nargs": "+", "metavar": "FILE", "help": "files to upload"})],
         fields=["name", "url", "size", "sha256"]),
@@ -1078,6 +1099,7 @@ NOUN_HELP = {
     "topic": "List topics in a channel",
     "message": "Read and post messages",
     "user": "List users",
+    "invite": "List pending invitations",
     "file": "Upload files",
     "paper": "Circulate paper drafts for discussion",
 }

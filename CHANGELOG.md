@@ -5,6 +5,12 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Added
+
+- `zl invite list` shows the pending invitations: email, role, when sent, expiry ("never" if
+  none), who invited, and whether the invitation is reusable. It never shows an invitation link,
+  in any output mode or `--json` field, because a link lets anyone join. Read only.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added
