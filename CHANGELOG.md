@@ -5,6 +5,8 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
 ### Added
 
 - `zl channel view` shows whether new subscribers see the channel's history (`historyPublic`)
@@ -61,7 +63,8 @@ First public release.
 - Zsh completion (`zl completion zsh`).
 - Tests against a fake Zulip server with golden files; `scripts/check.sh`.
 
-[Unreleased]: https://github.com/chenle02/zl/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/chenle02/zl/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/chenle02/zl/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/chenle02/zl/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/chenle02/zl/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/chenle02/zl/compare/v0.1.0...v0.2.0
