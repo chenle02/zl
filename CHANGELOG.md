@@ -5,6 +5,8 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Added
 
 - `zl send --dry-run` renders the message through the server (`POST /api/v1/messages/render`) and
@@ -53,7 +55,8 @@ First public release.
 - Zsh completion (`zl completion zsh`).
 - Tests against a fake Zulip server with golden files; `scripts/check.sh`.
 
-[Unreleased]: https://github.com/chenle02/zl/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/chenle02/zl/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/chenle02/zl/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/chenle02/zl/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/chenle02/zl/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/chenle02/zl/releases/tag/v0.1.0
