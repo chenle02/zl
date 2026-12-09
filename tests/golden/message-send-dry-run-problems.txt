@@ -1,0 +1,9 @@
+$ zl send zl test -t x -F - --dry-run
+exit: 6
+--- stdout
+Preview of a message to zl test > x: nothing posted.
+  list marker shown as text (indent a sub-list 2 or 3 spaces under its item, not 4): - sub a
+  math does not render: $$\frac{1}{$$
+2 problem(s) found.
+--- stderr
+zl: preview: 2 rendering problem(s); nothing posted

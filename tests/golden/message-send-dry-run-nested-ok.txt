@@ -1,0 +1,8 @@
+$ zl send zl test -t x --dry-run -b 1. First
+   - sub a
+2. Second
+exit: 0
+--- stdout
+Preview of a message to zl test > x: nothing posted.
+No rendering problems found.
+--- stderr

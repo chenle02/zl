@@ -6,4 +6,5 @@ exit: 0
   2  usage error, or cancelled at a confirmation
   4  not authenticated: missing config or the server refused the key
   5  paper circulate: the LaTeX build failed
+  6  message send --dry-run: the preview shows rendering problems
 --- stderr
