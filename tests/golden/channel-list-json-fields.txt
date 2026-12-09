@@ -1,10 +1,10 @@
 $ zl channel list --json
-exit: 0
+exit: 2
 --- stdout
+--- stderr
 Specify one or more comma-separated fields for --json:
   id
   name
   description
   private
   folder
---- stderr

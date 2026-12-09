@@ -1058,7 +1058,7 @@ def parser_for(c: Cmd) -> argparse.ArgumentParser:
         p.add_argument(*flags, **kw)
     if c.fields:
         p.add_argument("--json", nargs="?", const="", metavar="FIELDS",
-                       help="print JSON with these comma-separated fields; alone, list them")
+                       help="print JSON with these comma-separated fields; alone, list them and exit 2")
         p.add_argument("-q", "--jq", metavar="EXPR", help="filter the JSON with jq (needs --json)")
     return p
 
@@ -1149,9 +1149,11 @@ def main(argv: list[str]) -> int:
         return EXIT_OK if e.code == 0 else EXIT_USAGE
     if cmd.fields:
         if args.json == "":
-            print("Specify one or more comma-separated fields for --json:")
-            print("\n".join(f"  {f}" for f in cmd.fields))
-            return EXIT_OK
+            # A usage error, as in gh: bare --json does nothing, and on a command that posts,
+            # exit 0 would read as "posted".
+            print("Specify one or more comma-separated fields for --json:", file=sys.stderr)
+            print("\n".join(f"  {f}" for f in cmd.fields), file=sys.stderr)
+            return EXIT_USAGE
         if args.json is not None:
             asked = [f.strip() for f in args.json.split(",") if f.strip()]
             bad = [f for f in asked if f not in cmd.fields]

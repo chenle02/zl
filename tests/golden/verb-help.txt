@@ -18,6 +18,6 @@ options:
                         read the text from a file, - for stdin
   -a, --attach FILE     attach a file (repeatable)
   --json [FIELDS]       print JSON with these comma-separated fields; alone,
-                        list them
+                        list them and exit 2
   -q, --jq EXPR         filter the JSON with jq (needs --json)
 --- stderr

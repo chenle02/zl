@@ -396,6 +396,13 @@ def test_snapshot_posts_into_topic_and_records_nothing(world):
     assert (world["tmp"] / "state" / "demo.json").read_text() == hist  # no version recorded
 
 
+def test_bare_json_on_send_is_a_usage_error_and_posts_nothing(world):
+    """--json with no fields lists them on stderr and exits 2 before any API call."""
+    before = len(posts_of(world)["posts"])
+    check("message-send-bare-json", world, "message", "send", "zl test", "-t", "x", "-b", "hi", "--json")
+    assert len(posts_of(world)["posts"]) == before
+
+
 def test_snapshot_needs_a_topic(world):
     check("snapshot-no-topic", world, "paper", "snapshot", "demo")
 
