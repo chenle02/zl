@@ -5,10 +5,16 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Added
 
 - `latexmk_args` in `papers.toml`: extra latexmk arguments for a paper's builds (the draft and
   the latexdiff), e.g. a `-usepretex` hook its author's build uses. Must be a list of strings.
+
+### Changed
+
+- README: a pinned install line (`@v0.2.0`, recommended) beside the unpinned one.
 
 ## [0.1.0] - 2026-12-08
 
@@ -32,5 +38,6 @@ First public release.
 - Zsh completion (`zl completion zsh`).
 - Tests against a fake Zulip server with golden files; `scripts/check.sh`.
 
-[Unreleased]: https://github.com/chenle02/zl/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/chenle02/zl/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/chenle02/zl/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/chenle02/zl/releases/tag/v0.1.0
