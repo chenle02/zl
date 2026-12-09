@@ -47,9 +47,21 @@ MESSAGES = [
 FILES = {"2/ab/notes.pdf": b"%PDF-1.4 fixture notes"}
 
 
+# HTML the real server (Zulip 13.3) returned from messages/render for these inputs, 2026-12-09.
+RENDERED = {
+    "Comment on $$x^2$$": '<p>Comment on <span class="katex">x2</span></p>',
+    "1. First\n    - sub a\n2. Inline $$\\frac{1}{$$":
+        '<ol>\n<li>\n<p>First</p>\n<p>- sub a</p>\n</li>\n<li>\n<p>Inline '
+        '<span class="tex-error">$$\\frac{1}{$$</span></p>\n</li>\n</ol>',
+    "1. First\n   - sub a\n2. Second":
+        "<ol>\n<li>\n<p>First</p>\n<ul>\n<li>sub a</li>\n</ul>\n</li>\n<li>\n<p>Second</p>\n</li>\n</ol>",
+}
+
+
 class Fake(BaseHTTPRequestHandler):
     posts: list = []
     uploads: list = []
+    renders: list = []
 
     def log_message(self, *a):  # quiet
         pass
@@ -125,6 +137,10 @@ class Fake(BaseHTTPRequestHandler):
             name = re.search(rb'filename="([^"]+)"', raw).group(1).decode()
             Fake.uploads.append(name)
             return self.reply({"result": "success", "url": f"/user_uploads/2/ab/{name}", "filename": name})
+        if p == "messages/render":
+            content = parse_qs(raw.decode())["content"][0]
+            Fake.renders.append(content)
+            return self.reply({"result": "success", "rendered": RENDERED[content]})
         if p == "messages":
             form = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
             Fake.posts.append(form)
@@ -401,6 +417,34 @@ def test_bare_json_on_send_is_a_usage_error_and_posts_nothing(world):
     before = len(posts_of(world)["posts"])
     check("message-send-bare-json", world, "message", "send", "zl test", "-t", "x", "-b", "hi", "--json")
     assert len(posts_of(world)["posts"]) == before
+
+
+def test_dry_run_renders_and_posts_nothing(world):
+    """--dry-run sends the text to messages/render; no post, no upload, even with --attach."""
+    f = world["tmp"] / "notes.pdf"
+    f.write_bytes(b"%PDF-1.4 dry\n")
+    before = posts_of(world)
+    check("message-send-dry-run", world, "send", "zl test", "-t", "draft v1", "-b", "Comment on $$x^2$$",
+          "-a", str(f), "--dry-run")
+    after = posts_of(world)
+    assert (len(after["posts"]), len(after["uploads"])) == (len(before["posts"]), len(before["uploads"]))
+    assert Fake.renders[-1] == "Comment on $$x^2$$"
+
+
+def test_dry_run_flags_math_and_list_problems(world):
+    """A 4-space sub-list under a numbered item and broken math: both reported, exit 6."""
+    before = len(posts_of(world)["posts"])
+    body = "1. First\n    - sub a\n2. Inline $$\\frac{1}{$$\n"
+    check("message-send-dry-run-problems", world, "send", "zl test", "-t", "x", "-F", "-", "--dry-run",
+          stdin=body)
+    check("message-send-dry-run-problems-json", world, "send", "zl test", "-t", "x", "-F", "-", "--dry-run",
+          "--json", "id,problems", stdin=body)
+    assert len(posts_of(world)["posts"]) == before
+
+
+def test_dry_run_correct_nesting_is_clean(world):
+    check("message-send-dry-run-nested-ok", world, "send", "zl test", "-t", "x", "--dry-run",
+          "-b", "1. First\n   - sub a\n2. Second")
 
 
 def test_snapshot_needs_a_topic(world):

@@ -1,0 +1,18 @@
+$ zl send zl test -t x -F - --dry-run --json id,problems
+exit: 6
+--- stdout
+{
+  "id": null,
+  "problems": [
+    {
+      "kind": "list",
+      "text": "- sub a"
+    },
+    {
+      "kind": "math",
+      "text": "$$\\frac{1}{$$"
+    }
+  ]
+}
+--- stderr
+zl: preview: 2 rendering problem(s); nothing posted

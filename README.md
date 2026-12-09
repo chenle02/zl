@@ -69,6 +69,7 @@ zl topic list "Heat paper"                        # its topics, newest first
 zl message list "Heat paper" -t "draft v3"        # read a topic
 zl send "Heat paper" -t "draft v3" -b "Typo on p. 3, l. 71."
 zl send "Heat paper" -t "figures" -a fig2.pdf     # attach a file
+zl send "Heat paper" -t "plan" -F plan.md --dry-run  # check math and lists first; posts nothing
 zl channel export "Heat paper" -o discussion.md --files files
 ```
 

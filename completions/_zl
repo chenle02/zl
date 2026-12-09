@@ -56,7 +56,7 @@ _zl() {
       fi
       case $words[3] in
         list) _arguments -s '(-t --topic)'{-t,--topic}'[only this topic]:value:' '(-L --limit)'{-L,--limit}'[at most this many (20)]:value:' '--json[JSON output]:fields:_values -s , field id time sender senderEmail channel topic content' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
-        send) _arguments -s '(-t --topic)'{-t,--topic}'[topic to post in]:value:' '(-b --body)'{-b,--body}'[message text (Zulip Markdown, $$math$$)]:value:' '(-F --body-file)'{-F,--body-file}'[read the text from a file, - for stdin]:value:_files' '(-a --attach)'{-a,--attach}'[attach a file (repeatable)]:value:_files' '--json[JSON output]:fields:_values -s , field id channel topic url attachments' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
+        send) _arguments -s '(-t --topic)'{-t,--topic}'[topic to post in]:value:' '(-b --body)'{-b,--body}'[message text (Zulip Markdown, $$math$$)]:value:' '(-F --body-file)'{-F,--body-file}'[read the text from a file, - for stdin]:value:_files' '(-a --attach)'{-a,--attach}'[attach a file (repeatable)]:value:_files' '--dry-run[render through the server and report math and list problems; post nothing]' '--json[JSON output]:fields:_values -s , field id channel topic url attachments rendered problems' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
       esac ;;
     user)
       if (( CURRENT == 3 )); then

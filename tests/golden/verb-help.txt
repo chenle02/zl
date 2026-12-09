@@ -2,7 +2,7 @@ $ zl message send --help
 exit: 0
 --- stdout
 usage: zl message send [-h] -t TOPIC [-b BODY] [-F BODY_FILE] [-a FILE]
-                       [--json [FIELDS]] [-q EXPR]
+                       [--dry-run] [--json [FIELDS]] [-q EXPR]
                        channel
 
 Post a message, with attachments, to a channel topic
@@ -17,6 +17,8 @@ options:
   -F, --body-file BODY_FILE
                         read the text from a file, - for stdin
   -a, --attach FILE     attach a file (repeatable)
+  --dry-run             render through the server and report math and list
+                        problems; post nothing
   --json [FIELDS]       print JSON with these comma-separated fields; alone,
                         list them and exit 2
   -q, --jq EXPR         filter the JSON with jq (needs --json)

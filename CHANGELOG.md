@@ -5,6 +5,13 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Added
+
+- `zl send --dry-run` renders the message through the server (`POST /api/v1/messages/render`) and
+  posts and uploads nothing. It reports math that does not render and list markers shown as text
+  (a sub-list indented 4 spaces under a numbered item), and exits 6 when it finds any. `--json`
+  gains the fields `rendered` (the HTML) and `problems`.
+
 ## [0.2.1] - 2026-12-09
 
 ### Fixed

@@ -1,0 +1,6 @@
+$ zl send zl test -t draft v1 -b Comment on $$x^2$$ -a <TMP>/notes.pdf --dry-run
+exit: 0
+--- stdout
+Preview of a message to zl test > draft v1: nothing posted, 1 attachment(s) not uploaded.
+No rendering problems found.
+--- stderr

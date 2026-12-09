@@ -12,6 +12,7 @@ import argparse
 import configparser
 import datetime as dt
 import hashlib
+import html
 import json
 import mimetypes
 import os
@@ -36,13 +37,14 @@ XDG_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 XDG_DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 
 # Exit codes (zl help exit-codes)
-EXIT_OK, EXIT_ERROR, EXIT_USAGE, EXIT_AUTH, EXIT_BUILD = 0, 1, 2, 4, 5
+EXIT_OK, EXIT_ERROR, EXIT_USAGE, EXIT_AUTH, EXIT_BUILD, EXIT_RENDER = 0, 1, 2, 4, 5, 6
 EXIT_CODES = [
     (EXIT_OK, "success"),
     (EXIT_ERROR, "error (network, server, git)"),
     (EXIT_USAGE, "usage error, or cancelled at a confirmation"),
     (EXIT_AUTH, "not authenticated: missing config or the server refused the key"),
     (EXIT_BUILD, "paper circulate: the LaTeX build failed"),
+    (EXIT_RENDER, "message send --dry-run: the preview shows rendering problems"),
 ]
 
 
@@ -396,6 +398,44 @@ def attachment_line(up: dict) -> str:
     return f"[{up['name']}]({up['url']})"
 
 
+# What Zulip 13 renders when a message goes wrong (checked against the server, 2026-12-09):
+# math it cannot parse becomes <span class="tex-error">SOURCE</span>, and a list item it cannot
+# nest (a "- " sub-list indented 4 spaces under "1.") becomes a paragraph starting "- ".
+TEX_ERROR = re.compile(r'<span class="(?:tex-error|katex-error)"[^>]*>(.*?)</span>', re.S)
+LITERAL_MARKER = re.compile(r"(?:<p>|<br>\s*)((?:[-*+]|\d+[.)]) [^<]*)")
+
+
+def render_problems(rendered: str) -> list[dict]:
+    """Problems in a message's rendered HTML: math that did not render, list markers shown as text."""
+    text = lambda s: " ".join(html.unescape(re.sub(r"<[^>]+>", "", s)).split())[:60]
+    found = [(m.start(), "math", m) for m in TEX_ERROR.finditer(rendered)]
+    found += [(m.start(), "list", m) for m in LITERAL_MARKER.finditer(rendered)]
+    return [{"kind": k, "text": text(m.group(1))} for _, k, m in sorted(found, key=lambda t: t[0])]
+
+
+PROBLEM_HINTS = {"math": "math does not render", "list": "list marker shown as text (indent a "
+                 "sub-list 2 or 3 spaces under its item, not 4)"}
+
+
+def preview_message(c: Client, channel: str, args, body: str, files: list[Path]) -> None:
+    """--dry-run: render through the server, report problems; post and upload nothing."""
+    rendered = c.post("messages/render", content=body.rstrip())["rendered"]
+    probs = render_problems(rendered)
+    row = {"id": None, "channel": channel, "topic": args.topic, "url": None,
+           "attachments": [{"name": f.name, "url": None, "size": f.stat().st_size} for f in files],
+           "rendered": rendered, "problems": probs}
+    if args.json is not None:
+        emit(row, args, [])
+    else:
+        print(f"Preview of a message to {channel} > {args.topic}: nothing posted"
+              + (f", {len(files)} attachment(s) not uploaded" if files else "") + ".")
+        for p in probs:
+            print(f"  {PROBLEM_HINTS[p['kind']]}: {p['text']}")
+        print(f"{len(probs)} problem(s) found." if probs else "No rendering problems found.")
+    if probs:
+        raise ZlError(f"preview: {len(probs)} rendering problem(s); nothing posted", EXIT_RENDER)
+
+
 def cmd_message_send(args):
     c = Client()
     channel = find_channel(c, args.channel)["name"]
@@ -409,6 +449,8 @@ def cmd_message_send(args):
     for f in files:
         if not f.is_file():
             raise ZlError(f"no such file: {f}", EXIT_USAGE)
+    if args.dry_run:
+        return preview_message(c, channel, args, body, files)
     ups = [c.upload(f) for f in files]
     content = body.rstrip() + ("\n\n" + "\n".join(attachment_line(u) for u in ups) if ups else "")
     data = c.post("messages", type="stream", to=channel, topic=args.topic, content=content)
@@ -959,8 +1001,10 @@ COMMANDS = [
         [CHANNEL, (("-t", "--topic"), {"required": True, "help": "topic to post in"}),
          (("-b", "--body"), {"help": "message text (Zulip Markdown, $$math$$)"}),
          (("-F", "--body-file"), {"help": "read the text from a file, - for stdin"}),
-         (("-a", "--attach"), {"action": "append", "metavar": "FILE", "help": "attach a file (repeatable)"})],
-        fields=["id", "channel", "topic", "url", "attachments"]),
+         (("-a", "--attach"), {"action": "append", "metavar": "FILE", "help": "attach a file (repeatable)"}),
+         (("--dry-run",), {"action": "store_true",
+                           "help": "render through the server and report math and list problems; post nothing"})],
+        fields=["id", "channel", "topic", "url", "attachments", "rendered", "problems"]),
     Cmd("user", "list", cmd_user_list, "List the organization's users",
         fields=["id", "name", "email", "role", "bot", "active"]),
     Cmd("file", "upload", cmd_file_upload, "Upload files and print their links",

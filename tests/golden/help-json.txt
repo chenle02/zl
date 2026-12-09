@@ -7,7 +7,7 @@ exit: 0
   channel export: id,time,sender,topic,content,reactions
   topic list: name,lastMessageId
   message list: id,time,sender,senderEmail,channel,topic,content
-  message send: id,channel,topic,url,attachments
+  message send: id,channel,topic,url,attachments,rendered,problems
   user list: id,name,email,role,bot,active
   file upload: name,url,size,sha256
   paper list: alias,title,channel,repo,main,ref,lastVersion,lastCirculated

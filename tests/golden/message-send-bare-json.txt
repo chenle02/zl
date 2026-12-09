@@ -8,3 +8,5 @@ Specify one or more comma-separated fields for --json:
   topic
   url
   attachments
+  rendered
+  problems
