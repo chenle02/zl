@@ -9,6 +9,7 @@ Commands:
   topic     List topics in a channel
   message   Read and post messages
   user      List users
+  invite    List pending invitations
   file      Upload files
   paper     Circulate paper drafts for discussion
 

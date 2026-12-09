@@ -1,0 +1,20 @@
+$ zl invite list --json id,email,role,expires,reusable
+exit: 0
+--- stdout
+[
+  {
+    "id": 2,
+    "email": "ana@example.org",
+    "role": "guest",
+    "expires": "2026-12-15T08:00:00+00:00",
+    "reusable": false
+  },
+  {
+    "id": 3,
+    "email": null,
+    "role": "member",
+    "expires": "never",
+    "reusable": true
+  }
+]
+--- stderr
