@@ -5,6 +5,12 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Fixed
+
+- `--json` with no fields now lists the fields on stderr and exits 2 (usage), on every command.
+  It used to print them on stdout and exit 0, which on `zl send` read as a successful post
+  although nothing was sent.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

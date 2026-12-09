@@ -1,0 +1,10 @@
+$ zl message send zl test -t x -b hi --json
+exit: 2
+--- stdout
+--- stderr
+Specify one or more comma-separated fields for --json:
+  id
+  channel
+  topic
+  url
+  attachments
