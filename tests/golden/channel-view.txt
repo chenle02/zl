@@ -6,5 +6,7 @@ id:	20
 folder:	
 private:	yes
 subscribers:	3
+historyPublic:	no
+canPost:	Le Chen, administrators
 description:	Sandbox
 --- stderr

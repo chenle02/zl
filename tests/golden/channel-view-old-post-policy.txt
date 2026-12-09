@@ -1,0 +1,9 @@
+$ zl channel view general --json name,historyPublic,canPost
+exit: 0
+--- stdout
+{
+  "name": "general",
+  "historyPublic": true,
+  "canPost": "administrators"
+}
+--- stderr

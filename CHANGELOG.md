@@ -5,6 +5,12 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Added
+
+- `zl channel view` shows whether new subscribers see the channel's history (`historyPublic`)
+  and who may post (`canPost`): "everyone", "administrators", or the users and groups Zulip lists.
+  Servers before Zulip 10 report the older posting policy instead.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

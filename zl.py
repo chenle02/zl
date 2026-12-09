@@ -273,6 +273,25 @@ def cmd_channel_list(args):
     emit(channel_rows(Client()), args, ["name", "folder", "private"])
 
 
+# stream_post_policy, the setting before can_send_message_group (Zulip < 10)
+POST_POLICY = {1: "everyone", 2: "administrators", 3: "full members", 4: "moderators"}
+
+
+def who_can_post(c: Client, s: dict) -> str | None:
+    """can_send_message_group in words: a system group ("role:everyone" -> "everyone"), a named
+    group, or the users and groups of an unnamed group; else the older stream_post_policy."""
+    g = s.get("can_send_message_group")
+    if g is None:
+        return POST_POLICY.get(s.get("stream_post_policy"))
+    groups = {x["id"]: x["name"].removeprefix("role:") for x in c.get("user_groups")["user_groups"]}
+    if isinstance(g, int):
+        return groups.get(g, f"group {g}")
+    users = {u["user_id"]: u["full_name"] for u in c.get("users")["members"]} if g["direct_members"] else {}
+    names = [users.get(u, f"user {u}") for u in g["direct_members"]]
+    names += [groups.get(x, f"group {x}") for x in g["direct_subgroups"]]
+    return ", ".join(names) or "nobody"
+
+
 def cmd_channel_view(args):
     c = Client()
     s = find_channel(c, args.channel)
@@ -282,7 +301,10 @@ def cmd_channel_view(args):
         row["subscribers"] = len(c.get(f"streams/{s['stream_id']}/members")["subscribers"])
     except ZlError:
         row["subscribers"] = None
-    emit(row, args, ["name", "id", "folder", "private", "subscribers", "description"])
+    row["historyPublic"] = s.get("history_public_to_subscribers")
+    row["canPost"] = who_can_post(c, s)
+    emit(row, args, ["name", "id", "folder", "private", "subscribers", "historyPublic", "canPost",
+                     "description"])
 
 
 def cmd_topic_list(args):
@@ -983,7 +1005,8 @@ COMMANDS = [
     Cmd("channel", "list", cmd_channel_list, "List the channels you are subscribed to",
         fields=["id", "name", "description", "private", "folder"]),
     Cmd("channel", "view", cmd_channel_view, "Show one channel", [CHANNEL],
-        fields=["id", "name", "description", "private", "folder", "subscribers"]),
+        fields=["id", "name", "description", "private", "folder", "subscribers", "historyPublic",
+                "canPost"]),
     Cmd("channel", "export", cmd_channel_export,
         "Write a channel's whole discussion as Markdown, topic by topic (--json for raw rows)",
         [CHANNEL, (("-t", "--topic"), {"help": "only this topic"}),

@@ -23,11 +23,19 @@ GOLDEN = ROOT / "tests" / "golden"
 NOW = "2026-12-08T10:00:00+00:00"
 
 SUBS = [
+    # Permission fields as Zulip 13.3 sends them: a system group id, or an unnamed group.
     {"stream_id": 11, "name": "Heat paper", "description": "Private channel of heat-paper.",
-     "invite_only": True, "folder_id": 1},
-    {"stream_id": 2, "name": "general", "description": "Everyone", "invite_only": False, "folder_id": None},
-    {"stream_id": 20, "name": "zl test", "description": "Sandbox", "invite_only": True, "folder_id": None},
+     "invite_only": True, "folder_id": 1, "history_public_to_subscribers": True,
+     "can_send_message_group": 15, "stream_post_policy": 1},
+    # an older server: stream_post_policy only
+    {"stream_id": 2, "name": "general", "description": "Everyone", "invite_only": False, "folder_id": None,
+     "history_public_to_subscribers": True, "stream_post_policy": 2},
+    {"stream_id": 20, "name": "zl test", "description": "Sandbox", "invite_only": True, "folder_id": None,
+     "history_public_to_subscribers": False,
+     "can_send_message_group": {"direct_members": [8], "direct_subgroups": [11]}},
 ]
+USER_GROUPS = [{"id": 11, "name": "role:administrators", "is_system_group": True},
+               {"id": 15, "name": "role:everyone", "is_system_group": True}]
 USERS = [
     {"user_id": 8, "full_name": "Le Chen", "email": "user8@x", "delivery_email": "le@example.org",
      "role": 100, "is_bot": False, "is_active": True},
@@ -121,6 +129,8 @@ class Fake(BaseHTTPRequestHandler):
             return self.reply({"result": "success", "messages": page, "found_newest": len(after) <= 2})
         if p.startswith("user_uploads/"):
             return self.reply({"result": "success", "url": "/user_uploads/temporary/" + p[len("user_uploads/"):]})
+        if p == "user_groups":
+            return self.reply({"result": "success", "user_groups": USER_GROUPS})
         if p == "users":
             return self.reply({"result": "success", "members": USERS})
         if p == "_posts":
@@ -247,6 +257,8 @@ CASES = [
     ("channel-list-jq-alone", ["channel", "list", "--jq", "."]),
     ("channel-view", ["channel", "view", "zl test"]),
     ("channel-view-missing", ["channel", "view", "nope"]),
+    ("channel-view-system-group", ["channel", "view", "Heat paper"]),
+    ("channel-view-old-post-policy", ["channel", "view", "general", "--json", "name,historyPublic,canPost"]),
     ("topic-list", ["topic", "list", "zl test"]),
     ("message-list", ["message", "list", "zl test"]),
     ("message-list-topic-json", ["message", "list", "zl test", "-t", "draft v1", "--json", "id,sender,content"]),

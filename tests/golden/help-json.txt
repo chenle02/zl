@@ -3,7 +3,7 @@ exit: 0
 --- stdout
   auth status: site,email,name,userId,role,bot,config
   channel list: id,name,description,private,folder
-  channel view: id,name,description,private,folder,subscribers
+  channel view: id,name,description,private,folder,subscribers,historyPublic,canPost
   channel export: id,time,sender,topic,content,reactions
   topic list: name,lastMessageId
   message list: id,time,sender,senderEmail,channel,topic,content
