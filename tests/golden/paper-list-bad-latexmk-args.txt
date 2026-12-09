@@ -1,0 +1,5 @@
+$ zl paper list
+exit: 1
+--- stdout
+--- stderr
+zl: <TMP>/papers-bad-args.toml: paper 'bad': latexmk_args must be a list of strings

@@ -1,0 +1,7 @@
+$ zl snapshot unhooked --no-fetch -t hook --dry-run
+exit: 5
+--- stdout
+--- stderr
+building hook.tex at 69885b9664da with margin labels ...
+building hook.tex at 69885b9664da ...
+zl: LaTeX build failed; log: <TMP>/work/unhooked-snapshot-69885b96/build.log
