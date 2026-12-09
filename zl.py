@@ -92,6 +92,9 @@ def load_papers() -> dict[str, dict]:
         for key in ("repo", "main", "channel"):
             if key not in entry:
                 raise ZlError(f"{p}: paper {alias!r} lacks {key!r}")
+        args = entry.get("latexmk_args", [])
+        if not (isinstance(args, list) and all(isinstance(a, str) for a in args)):
+            raise ZlError(f"{p}: paper {alias!r}: latexmk_args must be a list of strings")
         entry.setdefault("title", alias)
         entry.setdefault("ref", "origin/master")
         entry["repo"] = str(Path(entry["repo"]).expanduser())
@@ -580,7 +583,8 @@ def build_main(repo: str, entry: dict, sha: str, base: Path, lineno: bool,
             raise ZlError(f"{main} is not in {sha[:12]}", EXIT_USAGE)
         annotate(build / main, lineno, attempt_labels)
         log(f"building {main} at {sha[:12]}{' with margin labels' if attempt_labels else ''} ...")
-        ok, warnings, build_notes = latexmk(build, main, base / "build.log", rundir)
+        ok, warnings, build_notes = latexmk(build, main, base / "build.log", rundir,
+                                            extra=entry.get("latexmk_args", []))
         if ok:
             if labels and not attempt_labels:
                 notes.append("margin labels could not be shown for this paper (showlabels failed)")
@@ -603,15 +607,17 @@ def product(folder: Path, main: str, rundir: str, ext: str) -> Path:
 
 
 def latexmk(folder: Path, main: str, log: Path, rundir: str,
-            force: bool = False) -> tuple[bool, list[str], list[str]]:
+            force: bool = False, extra: list[str] | None = None) -> tuple[bool, list[str], list[str]]:
     """Returns (ok, undefined-reference warnings, notes).
+
+    extra: papers.toml `latexmk_args`, passed before the file name (e.g. a -usepretex hook).
 
     latexmk -f carries on past a BibTeX complaint (a duplicate entry in extra.bib), as the
     author's own build does; a TeX error ("! ...") still fails it unless force.
     """
     with open(log, "w") as fh:
         r = subprocess.run(["latexmk", "-pdf", "-interaction=nonstopmode", "-f",
-                            "-recorder", os.path.relpath(main, rundir)], cwd=folder / rundir,
+                            "-recorder", *(extra or []), os.path.relpath(main, rundir)], cwd=folder / rundir,
                            stdout=fh, stderr=subprocess.STDOUT)
     texlog = product(folder, main, rundir, ".log")
     text = texlog.read_text(errors="replace") if texlog.exists() else ""
@@ -687,7 +693,8 @@ def source_zip(repo: str, sha: str, build: Path, main: str, out: Path, rundir: s
 
 
 def build_diff(repo: str, old: str, new: str, main: str, base: Path, lineno: bool,
-               paths: list[str] | None, rundir: str, labels: bool = False) -> tuple[Path | None, str]:
+               paths: list[str] | None, rundir: str, labels: bool = False,
+               latexmk_args: list[str] | None = None) -> tuple[Path | None, str]:
     oldd, newd = base / "old", base / "diff"
     extract(repo, old, oldd, paths)
     extract(repo, new, newd, paths)
@@ -705,7 +712,7 @@ def build_diff(repo: str, old: str, new: str, main: str, base: Path, lineno: boo
         text = text[:i] + "% zl: definitions only the old version had\n" + extra + "\n" + text[i:]
     (newd / dmain).write_text(text)
     annotate(newd / dmain, lineno, labels)
-    ok, _, _ = latexmk(newd, dmain, base / "diff-build.log", rundir, force=True)
+    ok, _, _ = latexmk(newd, dmain, base / "diff-build.log", rundir, force=True, extra=latexmk_args)
     if not ok:
         return None, f"the latexdiff file did not compile (log {base / 'diff-build.log'})"
     dlog = product(newd, dmain, rundir, ".log").read_text(errors="replace")
@@ -775,7 +782,8 @@ def cmd_paper_circulate(args):
         else:
             log(f"building the diff against {since_label} ({since[:12]}) ...")
             dpdf, why = build_diff(repo, since, sha, main, base, not args.no_lineno,
-                                   entry.get("paths"), rundir_of(entry), labels)
+                                   entry.get("paths"), rundir_of(entry), labels,
+                                   entry.get("latexmk_args"))
             if dpdf:
                 if why:
                     plan.notes.append(why)

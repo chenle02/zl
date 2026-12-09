@@ -5,6 +5,11 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Added
+
+- `latexmk_args` in `papers.toml`: extra latexmk arguments for a paper's builds (the draft and
+  the latexdiff), e.g. a `-usepretex` hook its author's build uses. Must be a list of strings.
+
 ## [0.1.0] - 2026-12-08
 
 First public release.

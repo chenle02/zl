@@ -1,0 +1,17 @@
+$ zl snapshot hooked --no-fetch -t hook --dry-run --json posted
+exit: 0
+--- stdout
+{
+  "posted": false
+}
+--- stderr
+building hook.tex at 69885b9664da with margin labels ...
+channel: #zl test
+topic:   hook
+file:    hooked-snapshot-69885b96.pdf  (<bytes>)
+message:
+  | **hooked: snapshot `69885b96`**  
+  | git `69885b9664da` (master), built 2026-12-08. A frozen copy of the current text for this discussion, not a circulated version.
+  | 
+  | Line numbers and label names are in the right margin: cite as `snapshot 69885b96, L:label, p. N l. M`.
+dry run: nothing posted; the PDF is <TMP>/work/hooked-snapshot-69885b96/out/hooked-snapshot-69885b96.pdf

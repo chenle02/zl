@@ -13,3 +13,6 @@ ref = "origin/main"
 # rundir (optional): where LaTeX runs, relative to the repo root (default: the manuscript's folder)
 # paths (optional): only these files and folders are taken from git, which keeps the build fast
 # paths = ["main.tex", "refs.bib", "figures"]
+# latexmk_args (optional): extra latexmk arguments, before the file name, for the draft and the
+# latexdiff build; not -jobname or -outdir (zl names its outputs after the manuscript)
+# latexmk_args = ['-usepretex=\AddToHookNext{shipout/before}{...}']   # '...' keeps backslashes

@@ -421,3 +421,47 @@ def test_channel_export_with_files(world):
 def test_channel_export_json(world):
     check("channel-export-json", world, "channel", "export", "zl test", "-t", "\u2714 status",
           "--json", "id,topic,reactions")
+
+
+@pytest.fixture(scope="module")
+def hooked(world):
+    """A paper whose \\zlhook exists only when latexmk_args passes a -usepretex definition."""
+    tmp = world["tmp"]
+    repo = tmp / "hooked"
+    repo.mkdir()
+    genv = dict(os.environ, GIT_AUTHOR_NAME="T", GIT_AUTHOR_EMAIL="t@x", GIT_COMMITTER_NAME="T",
+                GIT_COMMITTER_EMAIL="t@x", GIT_AUTHOR_DATE="2026-12-01T00:00:00Z",
+                GIT_COMMITTER_DATE="2026-12-01T00:00:00Z")
+    run = lambda *a: subprocess.run(["git", "-C", str(repo), *a], env=genv, check=True, capture_output=True)
+    run("init", "-q", "-b", "master")
+    (repo / "hook.tex").write_text("\\documentclass{article}\n\\begin{document}\nThe hook says \\zlhook.\n"
+                                   "\\end{document}\n")
+    run("add", ".")
+    run("commit", "-q", "-m", "v1")
+    papers = tmp / "papers-hooked.toml"
+    papers.write_text(
+        f'[paper.hooked]\nrepo = "{repo}"\nmain = "hook.tex"\nchannel = "zl test"\nref = "master"\n'
+        "latexmk_args = ['-usepretex=\\def\\zlhook{hooked}']\n"
+        f'[paper.unhooked]\nrepo = "{repo}"\nmain = "hook.tex"\nchannel = "zl test"\nref = "master"\n')
+    bad = tmp / "papers-bad-args.toml"
+    bad.write_text(f'[paper.bad]\nrepo = "{repo}"\nmain = "hook.tex"\nchannel = "zl test"\n'
+                   "latexmk_args = '-usepretex'\n")
+    return {"papers": str(papers), "bad": str(bad)}
+
+
+@needs_tex
+def test_latexmk_args_reach_latexmk(world, hooked):
+    """latexmk_args go to latexmk: the -usepretex definition is what lets hook.tex compile."""
+    env = {"ZL_PAPERS": hooked["papers"]}
+    check("snapshot-latexmk-args-dry-run", world, "snapshot", "hooked", "--no-fetch", "-t", "hook",
+          "--dry-run", "--json", "posted", env_extra=env)
+    pdf = next((world["tmp"] / "work").glob("hooked-snapshot-*/out/hooked-snapshot-*.pdf"))
+    text = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True).stdout
+    assert "The hook says hooked." in " ".join(text.split())
+    # the same paper without the key fails to build: the key, not the document, defines \zlhook
+    check("snapshot-without-latexmk-args", world, "snapshot", "unhooked", "--no-fetch", "-t", "hook",
+          "--dry-run", env_extra=env)
+
+
+def test_latexmk_args_must_be_a_list(world, hooked):
+    check("paper-list-bad-latexmk-args", world, "paper", "list", env_extra={"ZL_PAPERS": hooked["bad"]})
