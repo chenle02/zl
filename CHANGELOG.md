@@ -5,6 +5,8 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
 ### Changed
 
 - The line under each posted draft or snapshot that says how to point to a spot is now in plain
@@ -78,7 +80,8 @@ First public release.
 - Zsh completion (`zl completion zsh`).
 - Tests against a fake Zulip server with golden files; `scripts/check.sh`.
 
-[Unreleased]: https://github.com/chenle02/zl/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/chenle02/zl/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/chenle02/zl/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/chenle02/zl/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/chenle02/zl/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/chenle02/zl/compare/v0.2.1...v0.3.0
