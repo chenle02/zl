@@ -3,7 +3,7 @@ exit: 0
 --- stdout
 # zl test: Zulip discussion
 
-Exported 2026-12-08T10:00:00+00:00 from <SITE> by zl 0.6.0: 3 messages in 3 topics, oldest first. Times are UTC.
+Exported 2026-12-08T10:00:00+00:00 from <SITE> by zl 0.7.0: 3 messages in 3 topics, oldest first. Times are UTC.
 File links point to the server and need a login.
 
 ## status
