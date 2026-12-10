@@ -1,0 +1,15 @@
+$ zl circulate plainpaper --no-fetch -y --version 14 --json version,posted
+exit: 0
+--- stdout
+{
+  "version": 14,
+  "posted": true
+}
+--- stderr
+building demo.tex at 6a03056683a9 with margin labels ...
+channel: #zl test
+topic:   draft v14 (2026-12-08)
+file:    plainpaper-v14.pdf  (<bytes>)
+file:    plainpaper-v14-source.zip  (<bytes>)
+message:
+  | **Plain paper: draft v14**

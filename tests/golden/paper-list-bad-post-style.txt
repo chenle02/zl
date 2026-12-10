@@ -1,0 +1,5 @@
+$ zl paper list
+exit: 1
+--- stdout
+--- stderr
+zl: <TMP>/papers-bad-style.toml: paper 'bad': post_style must be "full" or "plain"

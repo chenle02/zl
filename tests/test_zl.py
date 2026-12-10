@@ -563,6 +563,43 @@ def test_latexmk_args_must_be_a_list(world, hooked):
     check("paper-list-bad-latexmk-args", world, "paper", "list", env_extra={"ZL_PAPERS": hooked["bad"]})
 
 
+@pytest.fixture
+def plain_papers(world):
+    repo = world["tmp"] / "paper"
+    good = world["tmp"] / "papers-plain.toml"
+    good.write_text(f'[paper.plainpaper]\ntitle = "Plain paper"\nrepo = "{repo}"\nmain = "demo.tex"\n'
+                    f'channel = "zl test"\nref = "master"\npost_style = "plain"\n')
+    bad = world["tmp"] / "papers-bad-style.toml"
+    bad.write_text(f'[paper.bad]\nrepo = "{repo}"\nmain = "demo.tex"\nchannel = "zl test"\n'
+                   'post_style = "fancy"\n')
+    return {"good": str(good), "bad": str(bad)}
+
+
+@needs_tex
+def test_plain_post_is_title_note_and_files_only(world, plain_papers):
+    """--plain, or papers.toml post_style = "plain": no git line, no change count, no citing line
+    and no build notes in the post; the record keeps sha, ref and date (Le, 2026-12-10)."""
+    check("circulate-plain-dry-run", world, "circulate", "demo", "--no-fetch", "--dry-run", "--plain",
+          "--version", "9", "-n", "Raluca's version, with our pass merged.", "--json", "posted")
+    text = (GOLDEN / "circulate-plain-dry-run.txt").read_text()
+    body = [line for line in text.splitlines() if line.startswith("  | ")]
+    assert body == ["  | **Demo paper: draft v9**", "  | ", "  | Raluca's version, with our pass merged."]
+    env = {"ZL_PAPERS": plain_papers["good"]}
+    hist = world["tmp"] / "state" / "plainpaper.json"
+    check("circulate-post-style-plain", world, "circulate", "plainpaper", "--no-fetch", "-y",
+          "--version", "14", "--json", "version,posted", env_extra=env)
+    post = posts_of(world)["posts"][-1]
+    assert post["content"].startswith("**Plain paper: draft v14**")
+    assert "git `" not in post["content"] and "Point to a spot" not in post["content"]
+    assert "plainpaper-v14.pdf" in post["content"]
+    rec = json.loads(hist.read_text())
+    assert [r["version"] for r in rec] == [14] and len(rec[0]["sha"]) == 40 and rec[0]["ref"] == "master"
+
+
+def test_post_style_must_be_full_or_plain(world, plain_papers):
+    check("paper-list-bad-post-style", world, "paper", "list", env_extra={"ZL_PAPERS": plain_papers["bad"]})
+
+
 def test_invite_list_never_prints_a_link(world):
     """An invitation link is a credential: no output mode may show it, even --json with every
     field. The field list comes from zl itself (bare --json), so a new field is covered too."""
