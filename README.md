@@ -95,7 +95,8 @@ zl paper history heat-paper
 1. fetches the repo and takes the ref with `git archive` into a build folder; your clone is
    never edited, checked out or tagged;
 2. compiles with line numbers and label names in the right margin (page breaks unchanged), so a
-   comment can point to an exact line, or, as in a referee report, to a page, equation or lemma;
+   comment can point to an exact line, or, as in a referee report, to a page, equation or lemma
+   (`--no-labels`, or `labels = false` in papers.toml, leaves the label names out);
 3. zips exactly the tracked files the build read, plus the `.bbl`;
 4. builds a latexdiff against the last circulated version (or `--since REF`);
 5. previews, asks (or `-y`), and posts a new topic `draft vN (DATE)` with the three files (with

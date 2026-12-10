@@ -1,0 +1,17 @@
+$ zl snapshot nolabels --no-fetch -t t --dry-run --json posted
+exit: 0
+--- stdout
+{
+  "posted": false
+}
+--- stderr
+building demo.tex at 6a03056683a9 ...
+channel: #zl test
+topic:   t
+file:    nolabels-snapshot-6a030566.pdf  (<bytes>)
+message:
+  | **No labels: snapshot `6a030566`**  
+  | git `6a03056683a9` (master), built 2026-12-08. A frozen copy of the current text for this discussion, not a circulated version.
+  | 
+  | Point to a spot any way you like (page, equation, lemma), or by the line numbers in the margin, e.g. "snapshot 6a030566, line 340".
+dry run: nothing posted; the PDF is <TMP>/work/nolabels-snapshot-6a030566/out/nolabels-snapshot-6a030566.pdf

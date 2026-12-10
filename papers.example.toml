@@ -19,3 +19,6 @@ ref = "origin/main"
 # post_style (optional): "plain" posts only the title, the note and the files: no git line, no
 # change count, no citing line (default "full"; `zl circulate --plain` does it for one post)
 # post_style = "plain"
+# labels (optional): false builds every draft and snapshot of this paper without label names in
+# the margin; line numbers stay (default true; `--no-labels` does it for one post)
+# labels = false

@@ -600,6 +600,52 @@ def test_post_style_must_be_full_or_plain(world, plain_papers):
     check("paper-list-bad-post-style", world, "paper", "list", env_extra={"ZL_PAPERS": plain_papers["bad"]})
 
 
+@pytest.fixture
+def label_papers(world):
+    repo = world["tmp"] / "paper"
+    good = world["tmp"] / "papers-labels.toml"
+    good.write_text(f'[paper.nolabels]\ntitle = "No labels"\nrepo = "{repo}"\nmain = "demo.tex"\n'
+                    f'channel = "zl test"\nref = "master"\nlabels = false\n')
+    bad = world["tmp"] / "papers-bad-labels.toml"
+    bad.write_text(f'[paper.bad]\nrepo = "{repo}"\nmain = "demo.tex"\nchannel = "zl test"\n'
+                   'labels = "no"\n')
+    return {"good": str(good), "bad": str(bad)}
+
+
+def pdf_text(pattern: str, world) -> str:
+    pdf = next((world["tmp"] / "work").glob(pattern))
+    return subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True).stdout
+
+
+@needs_tex
+def test_labels_false_leaves_label_names_out(world, label_papers):
+    """papers.toml labels = false: drafts and snapshots of that paper have line numbers but no
+    label names in the margin, without --no-labels (Le, 2026-12-10)."""
+    env = {"ZL_PAPERS": label_papers["good"]}
+    check("circulate-labels-false-dry-run", world, "circulate", "nolabels", "--no-fetch", "--dry-run",
+          "--json", "posted", env_extra=env)
+    assert "with margin labels" not in (GOLDEN / "circulate-labels-false-dry-run.txt").read_text()
+    text = pdf_text("nolabels-v1-*/out/nolabels-v1.pdf", world)
+    assert "L:a" not in text and "S:main" not in text
+    assert any(line.strip().isdigit() for line in text.splitlines())  # line numbers stay
+    check("snapshot-labels-false-dry-run", world, "snapshot", "nolabels", "--no-fetch", "-t", "t",
+          "--dry-run", "--json", "posted", env_extra=env)
+    assert "L:a" not in pdf_text("nolabels-snapshot-*/out/nolabels-snapshot-*.pdf", world)
+
+
+@needs_tex
+def test_no_labels_flag_still_works_for_one_post(world):
+    """A paper with labels on (the default) loses them for one post with --no-labels."""
+    check("circulate-no-labels-flag-dry-run", world, "circulate", "demo", "--no-fetch", "--dry-run",
+          "--no-labels", "--no-diff", "--version", "7", "--json", "posted")
+    assert "with margin labels" not in (GOLDEN / "circulate-no-labels-flag-dry-run.txt").read_text()
+    assert "L:a" not in pdf_text("demo-v7-*/out/demo-v7.pdf", world)
+
+
+def test_labels_must_be_true_or_false(world, label_papers):
+    check("paper-list-bad-labels", world, "paper", "list", env_extra={"ZL_PAPERS": label_papers["bad"]})
+
+
 def test_invite_list_never_prints_a_link(world):
     """An invitation link is a credential: no output mode may show it, even --json with every
     field. The field list comes from zl itself (bare --json), so a new field is covered too."""
