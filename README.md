@@ -18,7 +18,7 @@
 
 ```console
 $ zl message list "Heat paper" -t "draft v3"
-$ zl send "Heat paper" -t "draft v3" -b 'v3, L:moment-bound, p. 12 l. 340: uniform in t?'
+$ zl send "Heat paper" -t "draft v3" -b 'v3, line 340: is the bound uniform in t?'
 $ zl circulate heat-paper -n "Closed the gap in L:moment-bound."
 ```
 
@@ -95,10 +95,12 @@ zl paper history heat-paper
 1. fetches the repo and takes the ref with `git archive` into a build folder; your clone is
    never edited, checked out or tagged;
 2. compiles with line numbers and label names in the right margin (page breaks unchanged), so a
-   comment can say **`v3, L:moment-bound, p. 12 l. 340`**;
+   comment can point to an exact line, or, as in a referee report, to a page, equation or lemma;
 3. zips exactly the tracked files the build read, plus the `.bbl`;
 4. builds a latexdiff against the last circulated version (or `--since REF`);
-5. previews, asks (or `-y`), and posts a new topic `draft vN (DATE)` with the three files;
+5. previews, asks (or `-y`), and posts a new topic `draft vN (DATE)` with the three files (with
+   `--plain`, or `post_style = "plain"` in papers.toml, the post is only the title, your note and
+   the files);
 6. records the version, commit and file hashes in `~/.local/share/zl/circulations/`.
 
 `zl snapshot` posts a frozen PDF of today's text into an ongoing discussion without making a

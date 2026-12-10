@@ -5,6 +5,18 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Added
+
+- `zl paper circulate --plain`, or `post_style = "plain"` for a paper in papers.toml: the post is
+  only the title line, your note and the files, without the git line, the change count, the
+  citing line or build notes (those still go to the terminal). The circulation record is
+  unchanged. A `post_style` other than "full" or "plain" is refused.
+
+### Changed
+
+- README: a comment points to a line, or to a page, equation or lemma as in a referee report
+  (the label notation was dropped in 0.6.0).
+
 ## [0.6.0] - 2026-12-10
 
 ### Changed

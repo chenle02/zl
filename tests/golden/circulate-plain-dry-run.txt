@@ -1,0 +1,18 @@
+$ zl circulate demo --no-fetch --dry-run --plain --version 9 -n Raluca's version, with our pass merged. --json posted
+exit: 0
+--- stdout
+{
+  "posted": false
+}
+--- stderr
+building demo.tex at 6a03056683a9 with margin labels ...
+note (not in the plain post): no changes since v2: diff skipped
+channel: #zl test
+topic:   draft v9 (2026-12-08)
+file:    demo-v9.pdf  (<bytes>)
+file:    demo-v9-source.zip  (<bytes>)
+message:
+  | **Demo paper: draft v9**
+  | 
+  | Raluca's version, with our pass merged.
+dry run: nothing posted; files are in <TMP>/work/demo-v9-6a030566/out

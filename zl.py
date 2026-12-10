@@ -97,6 +97,8 @@ def load_papers() -> dict[str, dict]:
         args = entry.get("latexmk_args", [])
         if not (isinstance(args, list) and all(isinstance(a, str) for a in args)):
             raise ZlError(f"{p}: paper {alias!r}: latexmk_args must be a list of strings")
+        if entry.get("post_style", "full") not in ("full", "plain"):
+            raise ZlError(f"{p}: paper {alias!r}: post_style must be \"full\" or \"plain\"")
         entry.setdefault("title", alias)
         entry.setdefault("ref", "origin/master")
         entry["repo"] = str(Path(entry["repo"]).expanduser())
@@ -879,15 +881,23 @@ def cmd_paper_circulate(args):
     if since and since != sha:
         commits = int(git(repo, "rev-list", "--count", f"{since}..{sha}").strip())
     note = Path(args.note_file).read_text().strip() if args.note_file else (args.note or "").strip()
-    lines = [f"**{entry['title']}: draft v{version}**  ",
-             f"git `{sha[:12]}` ({ref}), built {stamp}"]
-    if since_label:
-        lines.append(f"Changes since {since_label} (`{since[:12]}`): {commits} commit(s)."
-                     if commits is not None else f"No changes since {since_label}.")
+    # plain (--plain or papers.toml post_style = "plain"): the title, the note and the files only;
+    # the record below keeps sha, ref and date all the same, and build notes go to the terminal
+    plain = args.plain or entry.get("post_style") == "plain"
+    lines = [f"**{entry['title']}: draft v{version}**" + ("" if plain else "  ")]
+    if not plain:
+        lines.append(f"git `{sha[:12]}` ({ref}), built {stamp}")
+        if since_label:
+            lines.append(f"Changes since {since_label} (`{since[:12]}`): {commits} commit(s)."
+                         if commits is not None else f"No changes since {since_label}.")
     if note:
         lines += ["", note]
-    lines += ["", cite_hint(f"v{version}", not args.no_lineno)]
-    lines += [f"_{n}_" for n in plan.notes]
+    if plain:
+        for n in plan.notes:
+            log(f"note (not in the plain post): {n}")
+    else:
+        lines += ["", cite_hint(f"v{version}", not args.no_lineno)]
+        lines += [f"_{n}_" for n in plan.notes]
     plan.body = "\n".join(lines)
 
     preview(plan)
@@ -1069,6 +1079,9 @@ COMMANDS = [
          (("--no-diff",), {"action": "store_true", "help": "skip the latexdiff PDF"}),
          (("--no-lineno",), {"action": "store_true", "help": "do not add line numbers"}),
          (("--no-labels",), {"action": "store_true", "help": "do not print label names in the margin"}),
+         (("--plain",), {"action": "store_true",
+                         "help": "post only the title, your note and the files (also papers.toml "
+                                 "post_style = \"plain\")"}),
          (("--no-fetch",), {"action": "store_true", "help": "do not git fetch first"}),
          (("--dry-run",), {"action": "store_true", "help": "build and preview; post nothing"}),
          (("-y", "--yes"), {"action": "store_true", "help": "post without asking"})],

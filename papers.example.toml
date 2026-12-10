@@ -16,3 +16,6 @@ ref = "origin/main"
 # latexmk_args (optional): extra latexmk arguments, before the file name, for the draft and the
 # latexdiff build; not -jobname or -outdir (zl names its outputs after the manuscript)
 # latexmk_args = ['-usepretex=\AddToHookNext{shipout/before}{...}']   # '...' keeps backslashes
+# post_style (optional): "plain" posts only the title, the note and the files: no git line, no
+# change count, no citing line (default "full"; `zl circulate --plain` does it for one post)
+# post_style = "plain"
