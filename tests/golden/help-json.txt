@@ -12,7 +12,7 @@ exit: 0
   invite list: id,email,role,invitedAt,expires,invitedBy,reusable
   file upload: name,url,size,sha256
   paper list: alias,title,channel,repo,main,ref,lastVersion,lastCirculated
-  paper history: version,sha,ref,time,channel,topic,messageId,url
+  paper history: version,sha,ref,time,channel,topic,messageId,url,main,paths
   paper circulate: alias,version,sha,ref,channel,topic,since,files,workdir,posted,messageId,url
   paper snapshot: alias,sha,ref,channel,topic,files,workdir,posted,messageId,url
 --- stderr

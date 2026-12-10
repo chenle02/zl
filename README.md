@@ -98,11 +98,14 @@ zl paper history heat-paper
    comment can point to an exact line, or, as in a referee report, to a page, equation or lemma
    (`--no-labels`, or `labels = false` in papers.toml, leaves the label names out);
 3. zips exactly the tracked files the build read, plus the `.bbl`;
-4. builds a latexdiff against the last circulated version (or `--since REF`);
+4. builds a latexdiff against the last circulated version (or `--since REF`), taking the old text
+   from where that version's record says it was, so moving the manuscript does not break the diff;
+   a diff that still cannot be built is a note in the post, and the draft goes out without it;
 5. previews, asks (or `-y`), and posts a new topic `draft vN (DATE)` with the three files (with
    `--plain`, or `post_style = "plain"` in papers.toml, the post is only the title, your note and
    the files);
-6. records the version, commit and file hashes in `~/.local/share/zl/circulations/`.
+6. records the version, commit, manuscript path (`main`, `paths`) and file hashes in
+   `~/.local/share/zl/circulations/`.
 
 `zl snapshot` posts a frozen PDF of today's text into an ongoing discussion without making a
 new version.

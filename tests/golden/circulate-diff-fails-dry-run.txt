@@ -1,0 +1,21 @@
+$ zl circulate moved --no-fetch --dry-run --json posted
+exit: 0
+--- stdout
+{
+  "posted": false
+}
+--- stderr
+building manuscript/paper.tex at ef18cd022f77 with margin labels ...
+building the diff against v1 (d415686c4e17) ...
+channel: #zl test
+topic:   draft v2 (2026-12-08)
+file:    moved-v2.pdf  (<bytes>)
+file:    moved-v2-source.zip  (<bytes>)
+message:
+  | **moved: draft v2**  
+  | git `ef18cd022f77` (master), built 2026-12-08
+  | Changes since v1 (`d415686c4e17`): 1 commit(s).
+  | 
+  | Point to a spot any way you like (page, equation, lemma), or by the line numbers in the margin, e.g. "v2, line 340".
+  | _no diff PDF: manuscript/paper.tex is not in v1; --since a commit that has it gives the diff_
+dry run: nothing posted; files are in <TMP>/work/moved-v2-ef18cd02/out

@@ -561,7 +561,8 @@ def cmd_paper_list(args):
 
 def cmd_paper_history(args):
     paper(args.alias)
-    rows = [{k: h.get(k) for k in ("version", "sha", "ref", "time", "channel", "topic", "messageId", "url")}
+    rows = [{k: h.get(k) for k in ("version", "sha", "ref", "time", "channel", "topic", "messageId", "url",
+                                   "main", "paths")}
             for h in load_history(args.alias)]
     emit(rows, args, ["version", "time", "sha", "topic"])
 
@@ -781,18 +782,23 @@ def source_zip(repo: str, sha: str, build: Path, main: str, out: Path, rundir: s
 
 def build_diff(repo: str, old: str, new: str, main: str, base: Path, lineno: bool,
                paths: list[str] | None, rundir: str, labels: bool = False,
-               latexmk_args: list[str] | None = None) -> tuple[Path | None, str]:
+               latexmk_args: list[str] | None = None, old_main: str | None = None,
+               old_paths: list[str] | None = None) -> tuple[Path | None, str]:
+    """old_main/old_paths: where the manuscript was at `old` (the base version's record), when
+    the paper has moved since; default: the current main and paths."""
+    if old_main is None:
+        old_main, old_paths = main, paths
     oldd, newd = base / "old", base / "diff"
-    extract(repo, old, oldd, paths)
+    extract(repo, old, oldd, old_paths)
     extract(repo, new, newd, paths)
     r = subprocess.run(["latexdiff", "--flatten", "--math-markup=coarse", "--allow-spaces",
-                        str(oldd / main), str(newd / main)], capture_output=True, text=True,
+                        str(oldd / old_main), str(newd / main)], capture_output=True, text=True,
                        cwd=newd / rundir)
     if r.returncode or not r.stdout.strip():
         return None, f"latexdiff failed: {r.stderr.strip().splitlines()[-1] if r.stderr.strip() else 'no output'}"
     dmain = str(Path(main).with_name(Path(main).stem + "-diff.tex"))
     text = r.stdout
-    extra = old_only_definitions((oldd / main).read_text(errors="replace"),
+    extra = old_only_definitions((oldd / old_main).read_text(errors="replace"),
                                  (newd / main).read_text(errors="replace"))
     if extra:
         i = text.find("\\begin{document}")
@@ -840,6 +846,12 @@ def cmd_paper_circulate(args):
         since, since_label = hist[-1]["sha"], f"v{hist[-1]['version']}"
     else:
         since, since_label = None, None
+    # where the manuscript was at the diff base: the last version's record says, when the base is
+    # that version (records before zl 0.9.0 have no main: assume it has not moved); --since REF
+    # takes the current main and paths
+    base_rec = hist[-1] if hist and not args.since else {}
+    since_main = base_rec.get("main") or main
+    since_paths = base_rec["paths"] if "main" in base_rec else entry.get("paths")
     if args.no_diff:
         since = since_label = None
     channel = args.channel or entry["channel"]
@@ -868,9 +880,19 @@ def cmd_paper_circulate(args):
             plan.notes.append(f"no changes since {since_label}: diff skipped")
         else:
             log(f"building the diff against {since_label} ({since[:12]}) ...")
-            dpdf, why = build_diff(repo, since, sha, main, base, not args.no_lineno,
-                                   entry.get("paths"), rundir_of(entry), labels,
-                                   entry.get("latexmk_args"))
+            if subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{since}:{since_main}"],
+                              capture_output=True).returncode:
+                dpdf, why = None, (f"{since_main} is not in {since_label}; "
+                                   f"--since a commit that has it gives the diff")
+            else:
+                dpdf, why = None, ""
+            try:  # a diff that cannot be built is a note, never the end of the circulation
+                if not why:
+                    dpdf, why = build_diff(repo, since, sha, main, base, not args.no_lineno,
+                                           entry.get("paths"), rundir_of(entry), labels,
+                                           entry.get("latexmk_args"), since_main, since_paths)
+            except (ZlError, OSError) as e:
+                dpdf, why = None, str(e).strip().splitlines()[-1] if str(e).strip() else type(e).__name__
             if dpdf:
                 if why:
                     plan.notes.append(why)
@@ -913,6 +935,7 @@ def cmd_paper_circulate(args):
     c, data, url, ups = confirm_and_post(plan, args, f"Post draft v{version} to #{channel} > {topic}?")
     record = {"version": version, "sha": sha, "ref": ref, "since": since, "time": now().isoformat(timespec="seconds"),
               "channel": channel, "topic": topic, "messageId": data["id"], "url": url,
+              "main": main, "paths": entry.get("paths"),
               "files": [{"name": u["name"], "size": u["size"], "sha256": u["sha256"]} for u in ups]}
     if channel == entry["channel"]:  # a post elsewhere (--channel) is a trial, not a version
         hist.append(record)
@@ -1068,7 +1091,7 @@ COMMANDS = [
     Cmd("paper", "list", cmd_paper_list, "List the papers zl can circulate",
         fields=["alias", "title", "channel", "repo", "main", "ref", "lastVersion", "lastCirculated"]),
     Cmd("paper", "history", cmd_paper_history, "List a paper's circulated versions", [PAPER_ALIAS],
-        fields=["version", "sha", "ref", "time", "channel", "topic", "messageId", "url"]),
+        fields=["version", "sha", "ref", "time", "channel", "topic", "messageId", "url", "main", "paths"]),
     Cmd("paper", "circulate", cmd_paper_circulate,
         "Build a draft (PDF with line numbers, source zip, latexdiff) and post it in a new topic",
         [PAPER_ALIAS,
