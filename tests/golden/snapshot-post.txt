@@ -16,4 +16,4 @@ message:
   | 
   | Look at the new equation.
   | 
-  | Line numbers and label names are in the right margin: cite as `snapshot 6a030566, L:label, p. N l. M`.
+  | Point to a spot any way you like (page, equation, lemma), or by the line numbers in the margin, e.g. "snapshot 6a030566, line 340".

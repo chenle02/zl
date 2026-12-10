@@ -387,6 +387,24 @@ def test_every_command_has_help():
     assert len(names) == len(set(names))
 
 
+def test_cite_hint_is_plain_words():
+    """Coauthors comment as in a referee report; no notation to learn (Le, 2026-12-10)."""
+    import importlib.machinery
+    import importlib.util
+    import sys
+    loader = importlib.machinery.SourceFileLoader("zl", str(ZL))
+    spec = importlib.util.spec_from_loader("zl", loader)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["zl"] = mod
+    loader.exec_module(mod)
+    on, off = mod.cite_hint("v14", True), mod.cite_hint("v14", False)
+    assert on.startswith("Point to a spot any way you like (page, equation, lemma)")
+    assert '"v14, line 340"' in on
+    assert off == "Point to a spot any way you like (page, equation, lemma)."
+    for h in (on, off):
+        assert "L:" not in h and "p. N" not in h and "l. M" not in h and "`" not in h
+
+
 @needs_tex
 def test_manuscript_in_subfolder(world):
     """main = notes/nested.tex compiles in notes/, as its author does; the zip keeps repo paths."""
@@ -419,7 +437,7 @@ def test_bibtex_error_is_a_note_not_a_failure(world):
 
 @needs_tex
 def test_circulated_pdf_shows_labels_and_line_numbers(world):
-    """Readers cite `vN, L:label, p. N l. M`: the label names are printed in the margin."""
+    """Label names and line numbers are printed in the margin (the hint itself stays plain)."""
     w = next((world["tmp"] / "work").glob("demo-v2-*/out/demo-v2.pdf"))
     text = subprocess.run(["pdftotext", str(w), "-"], capture_output=True, text=True).stdout
     assert "L:a" in text and "S:main" in text

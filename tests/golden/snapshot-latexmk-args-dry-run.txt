@@ -13,5 +13,5 @@ message:
   | **hooked: snapshot `69885b96`**  
   | git `69885b9664da` (master), built 2026-12-08. A frozen copy of the current text for this discussion, not a circulated version.
   | 
-  | Line numbers and label names are in the right margin: cite as `snapshot 69885b96, L:label, p. N l. M`.
+  | Point to a spot any way you like (page, equation, lemma), or by the line numbers in the margin, e.g. "snapshot 69885b96, line 340".
 dry run: nothing posted; the PDF is <TMP>/work/hooked-snapshot-69885b96/out/hooked-snapshot-69885b96.pdf

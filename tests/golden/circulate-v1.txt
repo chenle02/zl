@@ -21,4 +21,4 @@ message:
   | 
   | First draft for discussion.
   | 
-  | Line numbers and label names are in the right margin: cite as `v1, L:label, p. N l. M`.
+  | Point to a spot any way you like (page, equation, lemma), or by the line numbers in the margin, e.g. "v1, line 340".

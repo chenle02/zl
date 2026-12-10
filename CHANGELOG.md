@@ -5,6 +5,13 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Changed
+
+- The line under each posted draft or snapshot that says how to point to a spot is now in plain
+  words: "Point to a spot any way you like (page, equation, lemma), or by the line numbers in the
+  margin, e.g. "v14, line 340"." Before, it asked for the notation `vN, L:label, p. N l. M`. Label
+  names are still printed in the margin; the line just no longer asks readers to use them.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

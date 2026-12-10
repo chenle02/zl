@@ -14,6 +14,6 @@ message:
   | **dupbib: draft v1**  
   | git `6a03056683a9` (master), built 2026-12-08
   | 
-  | Line numbers and label names are in the right margin: cite as `v1, L:label, p. N l. M`.
+  | Point to a spot any way you like (page, equation, lemma), or by the line numbers in the margin, e.g. "v1, line 340".
   | _BibTeX reported 1 error(s) (see the .blg); the build went on, as the author's does_
 dry run: nothing posted; files are in <TMP>/work/dupbib-v1-6a030566/out

@@ -11,5 +11,5 @@ message:
   | **Demo paper: draft v1**  
   | git `f95baea899ad` (master~1), built 2026-12-08
   | 
-  | Line numbers and label names are in the right margin: cite as `v1, L:label, p. N l. M`.
+  | Point to a spot any way you like (page, equation, lemma), or by the line numbers in the margin, e.g. "v1, line 340".
 zl: refusing to post without --yes when not on a terminal
