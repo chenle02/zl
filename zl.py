@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 XDG_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 XDG_DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
 
