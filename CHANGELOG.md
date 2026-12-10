@@ -5,6 +5,12 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Added
+
+- `labels = false` for a paper in papers.toml: every draft and snapshot of that paper is built
+  without label names in the margin (line numbers stay). `--no-labels` still does it for one post.
+  A `labels` value other than true or false is refused.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added

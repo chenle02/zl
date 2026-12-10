@@ -99,6 +99,9 @@ def load_papers() -> dict[str, dict]:
             raise ZlError(f"{p}: paper {alias!r}: latexmk_args must be a list of strings")
         if entry.get("post_style", "full") not in ("full", "plain"):
             raise ZlError(f"{p}: paper {alias!r}: post_style must be \"full\" or \"plain\"")
+        if not isinstance(entry.get("labels", True), bool):
+            raise ZlError(f"{p}: paper {alias!r}: labels must be true or false")
+        entry.setdefault("labels", True)
         entry.setdefault("title", alias)
         entry.setdefault("ref", "origin/master")
         entry["repo"] = str(Path(entry["repo"]).expanduser())
@@ -847,7 +850,7 @@ def cmd_paper_circulate(args):
     base = work_dir() / f"{args.alias}-v{version}-{sha[:8]}"
     if base.exists():
         shutil.rmtree(base)
-    labels = not args.no_labels
+    labels = entry["labels"] and not args.no_labels  # papers.toml labels = false, or one post
     build, build_notes = build_main(repo, entry, sha, base, not args.no_lineno, labels)
     plan.notes += build_notes
     labels = labels and not any(n.startswith("margin labels could not") for n in build_notes)
@@ -961,7 +964,7 @@ def cmd_paper_snapshot(args):
     base = work_dir() / f"{args.alias}-snapshot-{sha[:8]}"
     if base.exists():
         shutil.rmtree(base)
-    labels = not args.no_labels
+    labels = entry["labels"] and not args.no_labels  # papers.toml labels = false, or one post
     build, notes = build_main(repo, entry, sha, base, not args.no_lineno, labels)
     labels = labels and not any(n.startswith("margin labels could not") for n in notes)
     out = base / "out"
@@ -1078,7 +1081,8 @@ COMMANDS = [
          (("--version",), {"type": int, "help": "version number (default: last + 1)"}),
          (("--no-diff",), {"action": "store_true", "help": "skip the latexdiff PDF"}),
          (("--no-lineno",), {"action": "store_true", "help": "do not add line numbers"}),
-         (("--no-labels",), {"action": "store_true", "help": "do not print label names in the margin"}),
+         (("--no-labels",), {"action": "store_true",
+                              "help": "do not print label names in the margin (also papers.toml labels = false)"}),
          (("--plain",), {"action": "store_true",
                          "help": "post only the title, your note and the files (also papers.toml "
                                  "post_style = \"plain\")"}),
@@ -1095,7 +1099,8 @@ COMMANDS = [
          (("-n", "--note"), {"help": "a line to add, for example what to look at"}),
          (("-c", "--channel"), {"help": "post here instead of the paper's channel"}),
          (("--no-lineno",), {"action": "store_true", "help": "do not add line numbers"}),
-         (("--no-labels",), {"action": "store_true", "help": "do not print label names in the margin"}),
+         (("--no-labels",), {"action": "store_true",
+                              "help": "do not print label names in the margin (also papers.toml labels = false)"}),
          (("--no-fetch",), {"action": "store_true", "help": "do not git fetch first"}),
          (("--dry-run",), {"action": "store_true", "help": "build and preview; post nothing"}),
          (("-y", "--yes"), {"action": "store_true", "help": "post without asking"})],

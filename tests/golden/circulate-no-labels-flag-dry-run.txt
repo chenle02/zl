@@ -1,0 +1,18 @@
+$ zl circulate demo --no-fetch --dry-run --no-labels --no-diff --version 7 --json posted
+exit: 0
+--- stdout
+{
+  "posted": false
+}
+--- stderr
+building demo.tex at 6a03056683a9 ...
+channel: #zl test
+topic:   draft v7 (2026-12-08)
+file:    demo-v7.pdf  (<bytes>)
+file:    demo-v7-source.zip  (<bytes>)
+message:
+  | **Demo paper: draft v7**  
+  | git `6a03056683a9` (master), built 2026-12-08
+  | 
+  | Point to a spot any way you like (page, equation, lemma), or by the line numbers in the margin, e.g. "v7, line 340".
+dry run: nothing posted; files are in <TMP>/work/demo-v7-6a030566/out

@@ -1,0 +1,5 @@
+$ zl paper list
+exit: 1
+--- stdout
+--- stderr
+zl: <TMP>/papers-bad-labels.toml: paper 'bad': labels must be true or false
