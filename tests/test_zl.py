@@ -646,6 +646,98 @@ def test_labels_must_be_true_or_false(world, label_papers):
     check("paper-list-bad-labels", world, "paper", "list", env_extra={"ZL_PAPERS": label_papers["bad"]})
 
 
+@pytest.fixture(scope="module")
+def moved(world):
+    """A paper whose manuscript moves (drafts/paper.tex -> manuscript/paper.tex) after v1."""
+    repo = world["tmp"] / "moved"
+    repo.mkdir()
+    genv = dict(os.environ, GIT_AUTHOR_NAME="T", GIT_AUTHOR_EMAIL="t@x", GIT_COMMITTER_NAME="T",
+                GIT_COMMITTER_EMAIL="t@x", GIT_AUTHOR_DATE="2026-12-01T00:00:00Z",
+                GIT_COMMITTER_DATE="2026-12-01T00:00:00Z")
+    run = lambda *a: subprocess.run(["git", "-C", str(repo), *a], env=genv, check=True,
+                                    capture_output=True, text=True).stdout.strip()
+    run("init", "-q", "-b", "master")
+    doc = "\\documentclass{article}\n\\begin{document}\n%s\n\\end{document}\n"
+    (repo / "drafts").mkdir()
+    (repo / "drafts" / "paper.tex").write_text(doc % "Old sentence.")
+    run("add", ".")
+    run("commit", "-q", "-m", "v1 in drafts/")
+    v1 = run("rev-parse", "HEAD")
+    (repo / "manuscript").mkdir()
+    run("mv", "drafts/paper.tex", "manuscript/paper.tex")
+    (repo / "manuscript" / "paper.tex").write_text(doc % "New sentence.")
+    run("commit", "-q", "-am", "v2 in manuscript/")
+    v2 = run("rev-parse", "HEAD")
+    # branch bib: a file the papers.toml paths list that v2 does not have
+    run("checkout", "-q", "-b", "bib")
+    (repo / "manuscript" / "refs.bib").write_text("% none yet\n")
+    run("add", ".")
+    run("commit", "-q", "-m", "refs.bib")
+    run("checkout", "-q", "master")
+    def papers(main, extra="", ref="master", name=None):
+        f = world["tmp"] / f"papers-moved-{name or main.split('/')[0]}.toml"
+        f.write_text(f'[paper.moved]\nrepo = "{repo}"\nmain = "{main}"\npaths = ["{main}"{extra}]\n'
+                     f'channel = "zl test"\nref = "{ref}"\n')
+        return {"ZL_PAPERS": str(f)}
+    return {"repo": repo, "v1": v1, "v2": v2, "old": papers("drafts/paper.tex"),
+            "new": papers("manuscript/paper.tex"),
+            "bib": papers("manuscript/paper.tex", ', "manuscript/refs.bib"', "bib", "bib")}
+
+
+@needs_tex
+def test_diff_base_built_from_the_recorded_path(world, moved):
+    """v1 is circulated from drafts/; the paper then moves to manuscript/. The v2 diff takes v1
+    from drafts/, where the v1 record says it was (before zl 0.9.0 the circulation aborted)."""
+    hist = world["tmp"] / "state" / "moved.json"
+    hist.unlink(missing_ok=True)
+    r = subprocess.run([str(ZL), "circulate", "moved", "--no-fetch", "-y", "-r", moved["v1"]],
+                       env=dict(world["env"], **moved["old"]), capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    rec = json.loads(hist.read_text())
+    assert rec[-1]["main"] == "drafts/paper.tex" and rec[-1]["paths"] == ["drafts/paper.tex"]
+    check("circulate-moved-diff-dry-run", world, "circulate", "moved", "--no-fetch", "--dry-run",
+          "--json", "posted,files", env_extra=moved["new"])
+    out = (GOLDEN / "circulate-moved-diff-dry-run.txt").read_text()
+    assert "moved-v2-diff-v1.pdf" in out and "no diff PDF" not in out
+    text = pdf_text("moved-v2-*/out/moved-v2-diff-v1.pdf", world)
+    assert "Old" in text and "New" in text  # latexdiff marked the change across the move
+    # paper history shows where each version was
+    h = subprocess.run([str(ZL), "paper", "history", "moved", "--json", "version,main,paths"],
+                       env=dict(world["env"], **moved["new"]), capture_output=True, text=True, timeout=60)
+    assert json.loads(h.stdout) == [{"version": 1, "main": "drafts/paper.tex", "paths": ["drafts/paper.tex"]}]
+
+
+@needs_tex
+def test_failed_diff_is_a_note_not_an_abort(world, moved):
+    """A record from before zl 0.9.0 has no main: zl assumes the paper has not moved. When the
+    path is not in the base commit, the diff fails, and that is a note: the draft still goes out."""
+    hist = world["tmp"] / "state" / "moved.json"
+    hist.write_text(json.dumps([{"version": 1, "sha": moved["v1"], "ref": "master", "since": None,
+                                 "time": "2026-12-01T00:00:00+00:00", "channel": "zl test",
+                                 "topic": "draft v1", "messageId": 1, "url": "", "files": []}]) + "\n")
+    check("circulate-diff-fails-dry-run", world, "circulate", "moved", "--no-fetch", "--dry-run",
+          "--json", "posted", env_extra=moved["new"])
+    out = (GOLDEN / "circulate-diff-fails-dry-run.txt").read_text()
+    assert "exit: 0" in out and "moved-v2.pdf" in out
+    assert "_no diff PDF: manuscript/paper.tex is not in v1; --since a commit that has it" in out
+    # --since a commit that has the current path diffs normally
+    since = subprocess.run(["git", "-C", str(moved["repo"]), "rev-parse", "HEAD"], capture_output=True,
+                           text=True).stdout.strip()
+    r = subprocess.run([str(ZL), "circulate", "moved", "--no-fetch", "--dry-run", "--since", since],
+                       env=dict(world["env"], **moved["new"]), capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and "diff skipped" in r.stderr
+    # the manuscript is in the base but another listed file is not: git fails, still only a note
+    hist.write_text(json.dumps([{"version": 1, "sha": moved["v2"], "ref": "master", "since": None,
+                                 "time": "2026-12-01T00:00:00+00:00", "channel": "zl test",
+                                 "topic": "draft v1", "messageId": 1, "url": "", "files": [],
+                                 "main": "manuscript/paper.tex",
+                                 "paths": ["manuscript/paper.tex", "manuscript/refs.bib"]}]) + "\n")
+    r = subprocess.run([str(ZL), "circulate", "moved", "--no-fetch", "--dry-run"],
+                       env=dict(world["env"], **moved["bib"]), capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    assert "_no diff PDF: " in r.stderr and "refs.bib" in r.stderr and "moved-v2.pdf" in r.stderr
+
+
 def test_invite_list_never_prints_a_link(world):
     """An invitation link is a credential: no output mode may show it, even --json with every
     field. The field list comes from zl itself (bare --json), so a new field is covered too."""

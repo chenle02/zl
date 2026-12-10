@@ -5,6 +5,22 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Added
+
+- Each circulation record keeps the manuscript's `main` and `paths`, and `zl paper history`
+  can show them (`--json main,paths`).
+
+### Fixed
+
+- After the manuscript moved (a new `main` in papers.toml), `zl paper circulate` aborted while
+  building the diff, because the new path is not in the last version's commit. The diff base is
+  now taken from where the last version's record says the manuscript was. Records from before
+  this release have no path, so zl assumes the paper has not moved; `--since REF` covers that
+  case once.
+- A diff that cannot be built for any other reason is a note in the post ("no diff PDF: ...");
+  the draft and source zip still go out. When the manuscript is not in the diff base at all, the
+  note says so in plain words.
+
 ## [0.8.0] - 2026-12-10
 
 ### Added
