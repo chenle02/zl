@@ -886,7 +886,7 @@ def cmd_paper_circulate(args):
                      if commits is not None else f"No changes since {since_label}.")
     if note:
         lines += ["", note]
-    lines += ["", cite_hint(f"v{version}", not args.no_lineno, labels)]
+    lines += ["", cite_hint(f"v{version}", not args.no_lineno)]
     lines += [f"_{n}_" for n in plan.notes]
     plan.body = "\n".join(lines)
 
@@ -911,16 +911,14 @@ def cmd_paper_circulate(args):
     emit_circulate(result, args)
 
 
-def cite_hint(version: str, lineno: bool, labels: bool) -> str:
-    """The one line that tells readers how to point at a spot in this PDF."""
-    if labels and lineno:
-        return (f"Line numbers and label names are in the right margin: cite as "
-                f"`{version}, L:label, p. N l. M`.")
+def cite_hint(version: str, lineno: bool) -> str:
+    """The one line that tells readers how to point at a spot in this PDF, in plain words: coauthors
+    comment as in a referee report, and line numbers are only an extra when the PDF has them
+    (Le, 2026-12-10: "Don't make them overwhelmed by the techniques")."""
     if lineno:
-        return f"Line numbers are on: cite as `{version}, p. N l. M`."
-    if labels:
-        return f"Labels are in the right margin: cite as `{version}, L:label, p. N`."
-    return "Please cite page and section when you comment."
+        return (f"Point to a spot any way you like (page, equation, lemma), or by the line numbers "
+                f'in the margin, e.g. "{version}, line 340".')
+    return "Point to a spot any way you like (page, equation, lemma)."
 
 
 def confirm_and_post(plan: Plan, args, question: str) -> tuple[Client, dict, str, list[dict]]:
@@ -966,7 +964,7 @@ def cmd_paper_snapshot(args):
              f"discussion, not a circulated version."]
     if args.note:
         lines += ["", args.note.strip()]
-    lines += ["", cite_hint(f"snapshot {sha[:8]}", not args.no_lineno, labels)]
+    lines += ["", cite_hint(f"snapshot {sha[:8]}", not args.no_lineno)]
     lines += [f"_{n}_" for n in notes]
     plan.body = "\n".join(lines)
     preview(plan)
