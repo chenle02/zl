@@ -40,12 +40,12 @@ apps already do everything a discussion needs; zl is an extra, never a requireme
 ## Install
 
 ```bash
-uv tool install git+https://github.com/chenle02/zl@v0.5.0   # a release (recommended)
+uv tool install git+https://github.com/chenle02/zl@v0.6.0   # a release (recommended)
 uv tool install git+https://github.com/chenle02/zl          # or the latest main
 zl --version
 ```
 
-`pipx install git+https://github.com/chenle02/zl@v0.5.0` works too. Releases are listed in
+`pipx install git+https://github.com/chenle02/zl@v0.6.0` works too. Releases are listed in
 [CHANGELOG.md](CHANGELOG.md); to upgrade, install the new tag with `--force`.
 
 One Python file, standard library only, Python 3.11 or newer. Optional: `jq` for `--jq`;
