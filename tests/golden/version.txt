@@ -1,5 +1,5 @@
 $ zl --version
 exit: 0
 --- stdout
-zl 0.7.0
+zl 0.8.0
 --- stderr
