@@ -9,7 +9,7 @@ _zl() {
     'topic:List topics in a channel'
     'message:Read and post messages'
     'user:List users'
-    'invite:List pending invitations'
+    'invite:List and send invitations'
     'file:Upload files'
     'paper:Circulate paper drafts for discussion'
     'circulate:zl paper circulate'
@@ -69,11 +69,12 @@ _zl() {
       esac ;;
     invite)
       if (( CURRENT == 3 )); then
-        local -a verbs; verbs=('list:List pending invitations (email, role, expiry; never the links)')
+        local -a verbs; verbs=('list:List pending invitations (email, role, expiry; never the links)' 'create:Email invitations: guests in the named channels only, unless --member or --default-channels')
         _describe 'verb' verbs; return
       fi
       case $words[3] in
         list) _arguments -s '--json[JSON output]:fields:_values -s , field id email role invitedAt expires invitedBy reusable' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
+        create) _arguments -s '(-c --channel)'{-c,--channel}'[a channel they join (repeatable; name or id)]:value:' '--member[invite as member, who can open every public channel (default  guest)]' '--default-channels[also join the organizations default channels (default  no)]' '--expires-days[link valid N days (server default)]:value:' '--dry-run[show what would be sent; invite nobody]' '(-y --yes)'{-y,--yes}'[send without asking]' '--json[JSON output]:fields:_values -s , field id email role expires' '(-q --jq)'{-q,--jq}'[jq filter]:expr:' ;;
       esac ;;
     file)
       if (( CURRENT == 3 )); then
