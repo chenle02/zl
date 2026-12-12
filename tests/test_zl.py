@@ -79,6 +79,7 @@ RENDERED = {
 
 class Fake(BaseHTTPRequestHandler):
     posts: list = []
+    invites: list = []  # made by invite create; tests that add some clear them again
     uploads: list = []
     renders: list = []
 
@@ -145,7 +146,7 @@ class Fake(BaseHTTPRequestHandler):
         if p == "users":
             return self.reply({"result": "success", "members": USERS})
         if p == "invites":
-            return self.reply({"result": "success", "invites": INVITES})
+            return self.reply({"result": "success", "invites": INVITES + Fake.invites})
         if p == "_posts":
             return self.reply({"result": "success", "posts": Fake.posts, "uploads": Fake.uploads})
         self.reply({"result": "error", "msg": f"no route {p}"}, 404)
@@ -164,6 +165,14 @@ class Fake(BaseHTTPRequestHandler):
             content = parse_qs(raw.decode())["content"][0]
             Fake.renders.append(content)
             return self.reply({"result": "success", "rendered": RENDERED[content]})
+        if p == "invites":
+            form = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
+            for e in form["invitee_emails"].split(","):
+                Fake.invites.append({"id": 50 + len(Fake.invites), "email": e, "invited": 1796716800,
+                                     "expiry_date": 1797321600, "invited_as": json.loads(form["invite_as"]),
+                                     "invited_by_user_id": 13, "is_multiuse": False, "form": form,
+                                     "link_url": f"https://zulip.example/join/{INVITE_SECRET}c/"})
+            return self.reply({"result": "success"})
         if p == "messages":
             form = {k: v[0] for k, v in parse_qs(raw.decode()).items()}
             Fake.posts.append(form)
@@ -759,3 +768,65 @@ def test_invite_list_never_prints_a_link(world):
                                       env=world["env"], capture_output=True, text=True).stdout)
     assert [i["email"] for i in every] == ["ana@example.org", None]
     assert all(set(i) == set(fields) for i in every)
+
+
+@pytest.fixture
+def invites():
+    """Invitations made by a test are forgotten after it, so `invite list` goldens stay put."""
+    Fake.invites.clear()
+    yield Fake.invites
+    Fake.invites.clear()
+
+
+def zl_run(world, *argv, **env):
+    return subprocess.run([str(ZL), *argv], env=dict(world["env"], **env), capture_output=True,
+                          text=True, timeout=60, stdin=subprocess.DEVNULL)
+
+
+def test_invite_create_makes_guests_in_named_channels_only(world, invites):
+    r = zl_run(world, "invite", "create", "bo@example.org", "cy@example.org", "-c", "zl test", "-y",
+               "--json", "id,email,role")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [{"id": 50, "email": "bo@example.org", "role": "guest"},
+                                    {"id": 51, "email": "cy@example.org", "role": "guest"}]
+    form = invites[0]["form"]
+    assert form["invitee_emails"] == "bo@example.org,cy@example.org"
+    assert json.loads(form["invite_as"]) == 600
+    assert json.loads(form["include_realm_default_subscriptions"]) is False
+    assert json.loads(form["stream_ids"]) == [20]
+    assert "invite_expires_in_minutes" not in form
+    assert INVITE_SECRET not in r.stdout + r.stderr and "/join/" not in r.stdout + r.stderr
+
+
+def test_invite_create_member_and_defaults_only_when_asked(world, invites):
+    r = zl_run(world, "invite", "create", "bo@example.org", "-c", "zl test", "-c", "general",
+               "--member", "--default-channels", "--expires-days", "7", "-y", "--json", "role")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [{"role": "member"}]
+    form = invites[0]["form"]
+    assert json.loads(form["invite_as"]) == 400
+    assert json.loads(form["include_realm_default_subscriptions"]) is True
+    assert json.loads(form["stream_ids"]) == [20, 2]
+    assert json.loads(form["invite_expires_in_minutes"]) == 7 * 24 * 60
+
+
+def test_invite_create_dry_run_and_no_terminal_send_nothing(world, invites):
+    r = zl_run(world, "invite", "create", "bo@example.org", "-c", "zl test", "--dry-run")
+    assert r.returncode == 0, r.stderr
+    assert "as:       guest" in r.stderr and "default channels: no" in r.stderr
+    assert "no invitation made" in r.stderr
+    r = zl_run(world, "invite", "create", "bo@example.org", "-c", "zl test")
+    assert r.returncode == 2 and "refusing to invite without --yes" in r.stderr
+    assert invites == []
+
+
+def test_invite_create_refusals(world, invites):
+    cases = [(["ana@example.org", "-c", "zl test", "-y"], "already invited"),
+             (["not-an-address", "-c", "zl test", "-y"], "not an email address"),
+             (["bo@example.org", "-c", "nope", "-y"], "no channel 'nope'"),
+             (["bo@example.org", "-c", "zl test", "--expires-days", "0", "-y"], "at least 1"),
+             (["bo@example.org", "-y"], "--channel")]
+    for argv, msg in cases:
+        r = zl_run(world, "invite", "create", *argv)
+        assert r.returncode != 0 and msg in r.stderr, (argv, r.stderr)
+    assert invites == []

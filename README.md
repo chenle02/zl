@@ -120,10 +120,24 @@ new version.
 | `zl topic list` | A channel's topics, newest first |
 | `zl message list` · `send` | Read a channel or topic; post, with attachments |
 | `zl user list` | The organization's users |
-| `zl invite list` | Pending invitations: email, role, expiry (never the links) |
+| `zl invite list` · `create` | Pending invitations (never the links); email new ones, as guests by default |
 | `zl file upload` | Upload files and print their links |
 | `zl paper list` · `history` | Papers zl can circulate; a paper's versions |
 | `zl paper circulate` · `snapshot` | Post a new draft version; post a frozen PDF into a topic |
+
+### Invitations
+
+```sh
+zl invite create ana@example.org bo@example.org -c "Heat paper"
+```
+
+Each address gets Zulip's invitation email. They join as **guests** in the named channels only:
+a guest sees just those channels and cannot open any other. Zulip itself makes a member when no
+role is given, and a member can browse and join every public channel the moment they sign up, so
+`zl` asks for that explicitly: `--member`, and `--default-channels` to add the organization's
+default channels too. `--dry-run` shows what would be sent; `--expires-days N` sets how long the
+link works. An address with a pending invitation is refused (see `zl invite list`), and the
+invitation links are never printed.
 
 Shortcuts: `zl send`, `zl circulate`, `zl snapshot`. Every command has `--help`;
 `zl help` lists topics (`exit-codes`, `json`, `auth`, `environment`).

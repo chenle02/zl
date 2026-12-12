@@ -5,6 +5,15 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+### Added
+
+- `zl invite create EMAIL... -c CHANNEL` emails invitations. They are for guests, in the named
+  channels only, unless `--member` or `--default-channels` says otherwise: Zulip's own default is
+  member, and a member can join every public channel the moment they sign up. It previews and
+  asks first (or `-y`; `--dry-run` sends nothing), refuses an address that already has a pending
+  invitation, and prints the new invitations' ids, never their links. `--expires-days N` sets
+  how long the link works.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

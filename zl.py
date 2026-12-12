@@ -524,6 +524,52 @@ def cmd_invite_list(args):
     emit(sorted(rows, key=lambda r: r["id"]), args, ["id", "email", "role", "expires", "invitedBy", "reusable"])
 
 
+def cmd_invite_create(args):
+    """Invite people by email: as guests, in the named channels only, unless --member or
+    --default-channels say otherwise. Zulip itself makes a member when no role is given, and a
+    member can open every public channel the moment they join."""
+    emails = list(dict.fromkeys(e.strip() for e in args.emails))
+    bad = [e for e in emails if "@" not in e or "," in e or " " in e]
+    if bad:
+        raise ZlError(f"not an email address: {', '.join(bad)}", EXIT_USAGE)
+    if args.expires_days is not None and args.expires_days < 1:
+        raise ZlError("--expires-days must be at least 1", EXIT_USAGE)
+    c = Client()
+    channels = [find_channel(c, ch) for ch in dict.fromkeys(args.channel)]
+    pending = {i.get("email") for i in c.get("invites")["invites"]}
+    again = [e for e in emails if e in pending]
+    if again:
+        raise ZlError(f"already invited (zl invite list): {', '.join(again)}", EXIT_USAGE)
+    role = 400 if args.member else 600
+    log(f"invite:   {', '.join(emails)}")
+    log(f"as:       {ROLE_NAMES[role]}")
+    log(f"channels: {', '.join(s['name'] for s in channels)}")
+    log(f"default channels: {'yes' if args.default_channels else 'no'}")
+    log(f"expires:  {f'in {args.expires_days} days' if args.expires_days else 'server default'}")
+    log("Zulip emails each address an invitation link.")
+    if args.dry_run:
+        log("dry run: no invitation made, no email sent")
+        return
+    n = len(emails)
+    ask(f"Send {'this invitation' if n == 1 else f'these {n} invitations'}?", args, "invite")
+    params = {"invitee_emails": ",".join(emails),
+              "stream_ids": json.dumps([s["stream_id"] for s in channels]),
+              "invite_as": json.dumps(role),
+              "include_realm_default_subscriptions": json.dumps(bool(args.default_channels))}
+    if args.expires_days:
+        params["invite_expires_in_minutes"] = json.dumps(args.expires_days * 24 * 60)
+    c.post("invites", **params)
+    # The server answers with no ids: read them back, the newest invitation per address, built
+    # from the printable fields only (the link is a credential, as in cmd_invite_list).
+    newest = {}
+    for i in sorted(c.get("invites")["invites"], key=lambda i: i["id"]):
+        if i.get("email") in emails:
+            newest[i["email"]] = {"id": i["id"], "email": i["email"],
+                                  "role": ROLE_NAMES.get(i.get("invited_as"), i.get("invited_as")),
+                                  "expires": iso(i["expiry_date"]) if i.get("expiry_date") else "never"}
+    emit([newest[e] for e in emails if e in newest], args, ["id", "email", "role", "expires"])
+
+
 def cmd_file_upload(args):
     c = Client()
     rows = []
@@ -957,14 +1003,20 @@ def cite_hint(version: str, lineno: bool) -> str:
     return "Point to a spot any way you like (page, equation, lemma)."
 
 
+def ask(question: str, args, what: str = "post") -> None:
+    """Go on only with --yes, or a typed yes on a terminal."""
+    if args.yes:
+        return
+    if not sys.stdin.isatty():
+        raise ZlError(f"refusing to {what} without --yes when not on a terminal", EXIT_USAGE)
+    ans = input(f"{question} [y/N] ")
+    if ans.strip().lower() not in ("y", "yes"):
+        raise ZlError("cancelled", EXIT_USAGE)
+
+
 def confirm_and_post(plan: Plan, args, question: str) -> tuple[Client, dict, str, list[dict]]:
     """Ask (or --yes), upload the files and post; returns (client, response, url, uploads)."""
-    if not args.yes:
-        if not sys.stdin.isatty():
-            raise ZlError("refusing to post without --yes when not on a terminal", EXIT_USAGE)
-        ans = input(f"{question} [y/N] ")
-        if ans.strip().lower() not in ("y", "yes"):
-            raise ZlError("cancelled", EXIT_USAGE)
+    ask(question, args)
     c = Client()
     cid = find_channel(c, plan.channel)["stream_id"]
     ups = [c.upload(f) for f in plan.files]
@@ -1085,6 +1137,19 @@ COMMANDS = [
     Cmd("invite", "list", cmd_invite_list,
         "List pending invitations (email, role, expiry; never the links)",
         fields=["id", "email", "role", "invitedAt", "expires", "invitedBy", "reusable"]),
+    Cmd("invite", "create", cmd_invite_create,
+        "Email invitations: guests in the named channels only, unless --member or --default-channels",
+        [(("emails",), {"nargs": "+", "metavar": "EMAIL", "help": "addresses to invite"}),
+         (("-c", "--channel"), {"action": "append", "required": True, "metavar": "CHANNEL",
+                                "help": "a channel they join (repeatable; name or id)"}),
+         (("--member",), {"action": "store_true",
+                          "help": "invite as member, who can open every public channel (default: guest)"}),
+         (("--default-channels",), {"action": "store_true",
+                                    "help": "also join the organization's default channels (default: no)"}),
+         (("--expires-days",), {"type": int, "metavar": "N", "help": "link valid N days (server default)"}),
+         (("--dry-run",), {"action": "store_true", "help": "show what would be sent; invite nobody"}),
+         (("-y", "--yes"), {"action": "store_true", "help": "send without asking"})],
+        fields=["id", "email", "role", "expires"]),
     Cmd("file", "upload", cmd_file_upload, "Upload files and print their links",
         [(("files",), {"nargs": "+", "metavar": "FILE", "help": "files to upload"})],
         fields=["name", "url", "size", "sha256"]),
@@ -1138,7 +1203,7 @@ NOUN_HELP = {
     "topic": "List topics in a channel",
     "message": "Read and post messages",
     "user": "List users",
-    "invite": "List pending invitations",
+    "invite": "List and send invitations",
     "file": "Upload files",
     "paper": "Circulate paper drafts for discussion",
 }
