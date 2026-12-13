@@ -5,6 +5,8 @@ until 1.0, a minor version may change commands or output.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-12
+
 ### Added
 
 - `zl invite create EMAIL... -c CHANNEL` emails invitations. They are for guests, in the named
@@ -129,7 +131,8 @@ First public release.
 - Zsh completion (`zl completion zsh`).
 - Tests against a fake Zulip server with golden files; `scripts/check.sh`.
 
-[Unreleased]: https://github.com/chenle02/zl/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/chenle02/zl/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/chenle02/zl/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/chenle02/zl/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/chenle02/zl/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/chenle02/zl/compare/v0.6.0...v0.7.0
